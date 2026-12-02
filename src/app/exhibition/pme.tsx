@@ -90,6 +90,8 @@ export default function PmePage() {
 
     const [tree, setTree] = useState<TreeItem[]>([]);
     const [loading, setLoading] = useState(true);
+    // 正在切换默认展厅的展厅 id，用于禁用 Switch 防止并发请求（P1-16）
+    const [pavDefaultPending, setPavDefaultPending] = useState<number[]>([]);
 
     // --- Pavilion dialog state ---
 	const [pavDialogOpen, setPavDialogOpen] = useState(false);
@@ -221,13 +223,19 @@ export default function PmePage() {
 
 	// --- 展区 默认状态 编辑 ---
 	const handlePavDefaultChange = async (id: number, value: boolean) => { 
+		if (pavDefaultPending.includes(id)) return;
+		setPavDefaultPending((prev) => [...prev, id]);
 		try {
             await updatePavilionDefault({ id: id, default: value });
             toast.success("更新成功");
             fetchData();
         } catch (e: unknown) {
             toast.error(e instanceof Error ? e.message : "操作失败");
-        }
+            // 失败时回读，避免 Switch 停在错误的开/关状态
+            fetchData();
+        } finally {
+			setPavDefaultPending((prev) => prev.filter((item) => item !== id));
+		}
 	};
 	
 	// --- 展区 编辑/新增 方法 ---
@@ -336,7 +344,7 @@ export default function PmePage() {
             cell: (item, depth) => 
 				<div className="flex flex-row gap-2 items-center">
 					<span className={depth > 0 ? "text-sm" : "font-medium"}>{item.name}</span>
-					{ item.type =='pavilion' && <Switch size="sm" checked={ item.default } onCheckedChange={(checked) => handlePavDefaultChange(item.id, checked)}/>}
+					{ item.type =='pavilion' && <Switch size="sm" disabled={pavDefaultPending.includes(item.id)} checked={ item.default } onCheckedChange={(checked) => handlePavDefaultChange(item.id, checked)}/>}
 				</div>
             ,
         },

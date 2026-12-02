@@ -412,7 +412,7 @@ export function ControlPage(props: ControlPageProps) {
     const changeIconColor = (val, color='#201f2c', size = '100%') => {
         val = val && val.replaceAll(/fill=".*?"/g, `fill="${color || '#FFFFFF'}"`);
         val = val && val.replaceAll(/width=".*?"/g, `width="${size || '100%'}"`);
-        val = val && val.replaceAll(/width=".*?"/g, `height="${size || '100%'}"`);
+        val = val && val.replaceAll(/height=".*?"/g, `height="${size || '100%'}"`);
         return val
     }
 
@@ -436,9 +436,11 @@ export function ControlPage(props: ControlPageProps) {
     }
 
     // 点击展项折叠全部
+    // openHalls 为空集表示「全部展开」（见渲染处 expanded 判断）；
+    // 全部折叠需要一个非空且不命中任何展区 id 的集合，'-1' 即为此哨兵值（P1-3）。
     const onExpand = () => { 
         openHalls.size == 0 ? 
-        setOpenHalls(new Set('1'))
+        setOpenHalls(new Set(['-1']))
         :
         setOpenHalls(new Set()) 
     }
@@ -1087,7 +1089,7 @@ export function ControlPage(props: ControlPageProps) {
                             )}
                         </div>
                         {/* 软件模式列表 */}
-                        <div className={`shrink-0 @4xl/main:flex-3 w-full h-20 @4xl/main:h-full bg-secondary/80 backdrop-blur-md shadow-glass2 rounded-2xl flex flex-row @4xl/main:flex-col overflow-hidden ${modelList.length > 1 ? 'block':'hidden'}`}>
+                        <div className={`shrink-0 @4xl/main:flex-3 w-full h-20 @4xl/main:h-full bg-secondary/80 backdrop-blur-md shadow-glass2 rounded-2xl flex flex-row @4xl/main:flex-col overflow-hidden ${modelList.length > 0 ? 'block':'hidden'}`}>
                             <div className="w-auto @4xl/main:w-full h-auto backdrop-blur-sm z-10">
                                 <div className={`w-auto @4xl/main:w-full h-full flex flex-row justify-start items-center p-3 gap-2 overflow-hidden`}>
                                     <div className={`bg-current/20 p-2  rounded-lg ${colorVariants[color][0]}`}><SiDropbox size={24}/></div>

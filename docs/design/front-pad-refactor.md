@@ -371,3 +371,28 @@ return <ControlPage mode="pad" initialPavilionId={initialPavilionId} ... />;
 - 错误用户名/密码、空输入、连点登录、回车登录；
 - 登录成功提示文案、刷新 `/index`、关闭浏览器后重开（需重新登录）、退出登录后刷新回到登录页；
 - 断开 `eh_message` 接口（或改错主接口地址）时登录页仍显示表单并可登录。
+
+### 阶段 3 剩余 P1 收尾（2026-12-02）✅ 已完成
+
+对应 review 文档 P1-1 / P1-3 / P1-4 / P1-15 / P1-16：
+
+| 编号 | 问题 | 处理 |
+| --- | --- | --- |
+| P1-1 | 后台路由全部 `lazy()` 但没有 Suspense 边界 | `src/main.tsx` 用 `<Suspense fallback={<div>页面加载中…</div>}>` 包住 `<Routes>`（替换原来的空 Suspense）；`src/routers/index.tsx` 删除未使用的 `React/Suspense` 导入 |
+| P1-3 | 「折叠/展开」逻辑错误：折叠时只保留展区 id `'1'` | `onExpand` 折叠改为 `new Set(['-1'])` 哨兵（`openHalls` 空集=全部展开，非空且不命中任何展区 id=全部折叠），展开仍为 `new Set()` |
+| P1-4 | `changeIconColor` 第二次替换仍是 `width`，height 永不生效 | 第二个正则改为 `/height=".*?"/g` |
+| P1-15 | 软件模式列表 `modelList.length > 1` 时整块隐藏，只有 1 个模式看不到 | 改为 `modelList.length > 0`（无模式才隐藏） |
+| P1-16 | 默认展厅 Switch 无 pending、连点并发、失败无回读 | `pme.tsx` 增加 `pavDefaultPending: number[]`：请求期间 Switch `disabled`、重复点击直接返回；失败也 `fetchData()` 回读 |
+
+**验证**
+
+- `tsc -p tsconfig.app.json --noEmit`：仍为 6 个既有 TS6133，无新增；
+- `npm run lint`：0 errors / 186 warnings（较上一轮 187 减少 1，来自 routers 未使用导入清理）；
+- Vite dev（3213）：`/`、`src/main.tsx`、`routers/index.tsx`、`front/control-page.tsx`、`pme.tsx`、`login.tsx` 均 200。
+
+**待人工回归**
+
+- 后台任意页面首次进入/刷新时能看到「页面加载中…」fallback，且切换菜单无空白期；
+- PAD 展项树「折叠全部/展开全部」按钮行为正确（多展厅时折叠后全部收起）；
+- SVG 图标宽高都随容器缩放；
+- 后台仅一个软件模式时列表仍显示；默认展厅 Switch 连点只发一次请求、失败后状态回读。

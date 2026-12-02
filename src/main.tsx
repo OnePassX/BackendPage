@@ -24,10 +24,12 @@ function App() {
   return (
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <TooltipProvider>
-        <Suspense fallback={<div>Loading...</div>}></Suspense>
-        <Routes>
-          {routes.map(renderRoute)}
-        </Routes>
+        {/* 后台路由全部为 lazy()，必须有 Suspense 边界，否则切换页面时无 fallback（P1-1） */}
+        <Suspense fallback={<div className="flex h-svh items-center justify-center text-sm text-muted-foreground">页面加载中…</div>}>
+          <Routes>
+            {routes.map(renderRoute)}
+          </Routes>
+        </Suspense>
         <Toaster position="top-center" richColors toastOptions={{duration: 1000,}}/>
       </TooltipProvider>
     </ThemeProvider>

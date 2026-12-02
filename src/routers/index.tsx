@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 
 import NotFound from "@/lib/not-found";
 import BackendLogin from "@/app/login";
