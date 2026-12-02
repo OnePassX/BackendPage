@@ -14,7 +14,7 @@ const BackendLayout = () => {
     // 会话的唯一判断入口；失效时 session module 会清空并跳转，这里只做兜底
     const user = useSession();
 
-    if (!user) return <Navigate to="/" replace />;
+    if (!user) return <Navigate to="/server/login" replace />;
 	return (
         <SidebarProvider
             style={

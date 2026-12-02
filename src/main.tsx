@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter,Routes,Route } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -23,6 +24,7 @@ function App() {
   return (
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <TooltipProvider>
+        <Suspense fallback={<div>Loading...</div>}></Suspense>
         <Routes>
           {routes.map(renderRoute)}
         </Routes>

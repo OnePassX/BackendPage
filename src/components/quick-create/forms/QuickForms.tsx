@@ -432,7 +432,7 @@ export function ExhibitForm({
             </Field>
             <Field>
                 <FieldLabel htmlFor="qe_re">备注</FieldLabel>
-                <Textarea id="qe_re" value={form.e_re} placeholder="可选备注" onChange={(e) => setForm({ ...form, e_re: e.target.value })} />
+                <Textarea id="qe_re" className="max-h-40" value={form.e_re} placeholder="可选备注" onChange={(e) => setForm({ ...form, e_re: e.target.value })} />
             </Field>
         </EntityDialog>
     );
@@ -949,7 +949,7 @@ export function ControlForm({
         if (exhibitId == null) return void toast.error("请先选择展项");
         void run(async () => {
             if (editing) {
-                await updateControl({ id: editing.id, ...form });
+                await updateControl({  e_id: exhibitId, id: editing.id, ...form });
                 toast.success("命令已更新");
             } else {
                 await addControl({ e_id: exhibitId, ...form });

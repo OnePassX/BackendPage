@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getExhibitList, updateExhibitControl } from "@/api/exhibition";
 import { message_To_Client } from "@/api/quick.js";
 import { ControlNodeForm, type ControlNode } from "./forms/ControlNodeForm";
+import { Separator } from "@/components/ui/separator";
 
 /**
  * 展项快捷控制（e_link）面板。
@@ -133,7 +134,7 @@ export function ExhibitLinkPanel({ exhibitId, exhibitName, showEdit, color, devi
                     </Button>
                 )}
             </div>
-            <div className="h-0.5 w-11/12 mx-auto bg-[#888888]/20 rounded-md" />
+            <Separator orientation="horizontal" />
 
             {/* 按钮列表 */}
             <div className={`flex-1 overflow-y-auto px-3 py-3 scrollbar-line ${color[0]}`}>

@@ -5,7 +5,7 @@ import bg from '@/assets/bg.png'
 
 function BackendLogin() {
     return (
-        <div className="grid min-h-svh lg:grid-cols-2">
+        <div className="grid min-h-svh lg:grid-cols-3">
             <div className="flex flex-col gap-4 p-6 md:p-10">
                 <div className="flex justify-center gap-2 md:justify-start">
                     <a href="#" className="flex items-center gap-2 font-medium">
@@ -21,7 +21,7 @@ function BackendLogin() {
                     </div>
                 </div>
             </div>
-            <div className="relative hidden bg-muted lg:block">
+            <div className="relative hidden bg-muted lg:block col-span-2">
                 <img
                     src={bg}
                     alt="Image"
@@ -33,3 +33,4 @@ function BackendLogin() {
 }
 
 export default BackendLogin
+

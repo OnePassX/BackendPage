@@ -191,7 +191,7 @@ export function VncPanel({ devices, exhibitName }: VncPanelProps) {
             className="bg-secondary shadow-md rounded-lg w-full h-full flex flex-row overflow-hidden"
         >
             {/* 设备列表 */}
-            <div className="w-64 shrink-0 h-full flex flex-col border-r border-[#888888]/20">
+            <div className="w-auto flex-1 h-full flex flex-col border-r border-[#888888]/20">
                 <div className="h-14 shrink-0 flex items-center gap-2 px-3">
                     <div className="bg-current/20 p-2 rounded-lg">
                         <MdDesktopWindows size={20} />
@@ -221,7 +221,7 @@ export function VncPanel({ devices, exhibitName }: VncPanelProps) {
             </div>
 
             {/* 画面区 */}
-            <div className="relative flex-1 min-w-0 h-full flex flex-col">
+            <div className="relative flex-2 min-w-0 h-full flex flex-col">
                 <div className="h-14 shrink-0 flex items-center gap-2 px-3 border-b border-[#888888]/20 overflow-hidden">
                     {selectedDevice ? (
                         <>

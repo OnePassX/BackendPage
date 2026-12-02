@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,} from "@/components/ui/dialog";
 import { Combobox, ComboboxChip, ComboboxChips, ComboboxChipsInput, ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxList, ComboboxValue,} from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue,SelectGroup } from "@/components/ui/select";
@@ -18,7 +19,7 @@ import { Drawer, DrawerPortal, DrawerOverlay, DrawerHeader, DrawerTitle, DrawerD
 
 import ExhibitionLinkFlow from "@/components/ExhibitionLinkFlow/ExhibitionLinkFlow";
 
-import { getExhibitTree, addPavilion, updatePavilion, deletePavilion, addMachine, updateMachine, deleteMachine, addExhibit, updateExhibit, deleteExhibit,} from "@/api/exhibition";
+import { getExhibitTree, addPavilion, updatePavilion, updatePavilionDefault, deletePavilion, addMachine, updateMachine, deleteMachine, addExhibit, updateExhibit, deleteExhibit,} from "@/api/exhibition";
 import { getCodeList } from "@/api/device";
 
 // ── Types ──────────────────────────────────────────
@@ -29,6 +30,7 @@ interface TreeItem {
     summary:  string;
     re: string;
     show: number;
+	default: boolean;
     sort: number;
     type: 'pavilion' | 'machine' | 'exhibition'
     ip: string | null;
@@ -216,6 +218,17 @@ export default function PmePage() {
 			toast.error(e instanceof Error ? e.message : "操作失败");
 		}
 	};
+
+	// --- 展区 默认状态 编辑 ---
+	const handlePavDefaultChange = async (id: number, value: boolean) => { 
+		try {
+            await updatePavilionDefault({ id: id, default: value });
+            toast.success("更新成功");
+            fetchData();
+        } catch (e: unknown) {
+            toast.error(e instanceof Error ? e.message : "操作失败");
+        }
+	};
 	
 	// --- 展区 编辑/新增 方法 ---
 	const handleMacSave = async () => {
@@ -320,9 +333,12 @@ export default function PmePage() {
             id: "name",
             label: " 展厅 -> 展区 -> 展项 名称",
             className: "w-80 pl-4",
-            cell: (item, depth) => (
-                <span className={depth > 0 ? "text-sm" : "font-medium"}>{item.name}</span>
-            ),
+            cell: (item, depth) => 
+				<div className="flex flex-row gap-2 items-center">
+					<span className={depth > 0 ? "text-sm" : "font-medium"}>{item.name}</span>
+					{ item.type =='pavilion' && <Switch size="sm" checked={ item.default } onCheckedChange={(checked) => handlePavDefaultChange(item.id, checked)}/>}
+				</div>
+            ,
         },
         {
             id: "id",
@@ -528,6 +544,7 @@ export default function PmePage() {
 										</SelectContent>
 									</Select>
 								</Field>
+								
 								<Field>
 									<FieldLabel htmlFor="sort">排序</FieldLabel>
 									<Input id="sort" type="number" value={pavForm.sort} placeholder="请输入排序" onChange={(e) => setPavForm({ ...pavForm, sort: Number(e.target.value) })}/>

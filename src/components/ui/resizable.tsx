@@ -1,5 +1,6 @@
 import { cn } from "cn"
 import * as ResizablePrimitive from "react-resizable-panels"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 function ResizablePanelGroup({
   className,
@@ -38,7 +39,9 @@ function ResizableHandle({
       {...props}
     >
       {withHandle && (
-        <div className="z-10 flex h-6 w-1 shrink-0 rounded-lg bg-border" />
+        <div className="z-10 flex h-5 w-10 shrink-0 rounded-lg bg-border" >
+          <ChevronLeft size={20}/><ChevronRight size={20}/>
+        </div>
       )}
     </ResizablePrimitive.Separator>
   )

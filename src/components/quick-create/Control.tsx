@@ -1,9 +1,24 @@
 
 import React, { useEffect,useState,useMemo,useRef } from 'react';
 
-import { PlusIcon ,PenSquare } from "lucide-react";
+import { PlusIcon ,PenSquare, TrashIcon, Volume2 } from "lucide-react";
 
+import {
+  ButtonGroup,
+  ButtonGroupSeparator,
+  ButtonGroupText,
+} from "@/components/ui/button-group"
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 
 
@@ -12,10 +27,12 @@ import { LuPanelBottomOpen,LuPanelTopOpen  } from "react-icons/lu";
 import { message_To_Client,code_To_Client,get_Device_Code,get_Global_Device,change_Volume,change_Content } from '@/api/quick.js';
 import { PiMouseLeftClick,PiMouseRightClick   } from "react-icons/pi";
 import { AiEditor } from "aieditor";
+import { TipButton } from "@/components/tip-button";
+import { Badge } from "@/components/ui/badge";
 // import "aieditor/dist/style.css"
 
 export const SoftwareControlPage = (props) => {
-    const { contentData,exhibitData,currentHall,currentExhibit,baseControl,linkControl,color,showEdit = true,onAddControlNode,onEditControlNode } = props;
+    const { contentData,exhibitData,currentHall,currentExhibit,baseControl,linkControl,color,showEdit = true,onAddControlNode,onEditControlNode,onDeleteControlNode } = props;
 
     const [contentId,setContentId] = useState(null);
 
@@ -83,7 +100,7 @@ export const SoftwareControlPage = (props) => {
                 }
             }).catch(err=>{ 
                 console.log(err)
-                toast('提示信息', { description: err })
+                toast.error('提示信息', { description: err })
             }) 
         }else{
             changeContent({id: contentId, code:basedata.code,})
@@ -167,26 +184,26 @@ export const SoftwareControlPage = (props) => {
         message_To_Client(params).then(res=>{ 
             // console.log(res.data)
             if (res.data.code == 200) {
-                toast('提示信息', { description: res.data.msg })
+                toast.success('提示信息', { description: res.data.msg })
             }else{
-                toast('提示信息', { description: res.data.msg })
+                toast.error('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{ 
             console.log(err)
-            toast('提示信息', { description: err })
+            toast.error('提示信息', { description: err })
         })
     }
     const changeContent = (params) => { 
         change_Content(params).then(res=>{ 
             // console.log(res.data)
             if (res.data.code == 200) {
-                toast('提示信息', { description: res.data.msg })
+                toast.success('提示信息', { description: res.data.msg })
             }else{
-                toast('提示信息', { description: res.data.msg })
+                toast.warning('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{ 
             console.log(err)
-            toast('提示信息', { description: err })
+            toast.error('提示信息', { description: err })
         })
     }
 
@@ -217,6 +234,30 @@ export const SoftwareControlPage = (props) => {
         setFifthSelected(path[4] ?? null)
     }
 
+    // 删除按钮：先弹 AlertDialog 二次确认，删除成功后清空选中层级
+    const [deleteTarget, setDeleteTarget] = useState<{ path: number[]; label: string } | null>(null)
+
+    const askDeleteNode = (path: number[], label: string) => {
+        setDeleteTarget({ path, label })
+    }
+
+    const resetSelection = () => {
+        setFirstSelected(null)
+        setSecondSelected(null)
+        setThirdSelected(null)
+        setFourthSelected(null)
+        setFifthSelected(null)
+    }
+
+    const confirmDeleteNode = () => {
+        const target = deleteTarget
+        if (!target) return
+        setDeleteTarget(null)
+        onDeleteControlNode?.(target.path)?.then((ok) => {
+            if (ok) resetSelection()
+        })
+    }
+
     useEffect(()=>{
         setExhibit(Number(Array.from(currentExhibit)[0]))
         setHall(currentHall)
@@ -235,67 +276,72 @@ export const SoftwareControlPage = (props) => {
     // },[controlJson])
 
     return (
-        <div className={`h-[calc(100%-4rem)] w-full flex flex-col justify-start gap-2 p-2 overflow-hidden ${color[0]}`}>
+        <div className={`h-[calc(100%-4rem)] w-full flex flex-col justify-start items-center gap-2 p-2 overflow-hidden text-base relative`}>
+            
             {
-                (baseControl.length > 0 || linkControl.length > 0) &&
-                <div className='w-full h-auto shrink-0 flex flex-col gap-2 overflow-hidden overflow-x-auto scrollbar-hide bg-current/20 rounded-md p-2 border border-[#888888]/20 '>
-                    {
-                        baseControl.length > 0 &&
-                        <div className='max-w-100 w-auto h-auto flex flex-row justify-start gap-2 text-secondary-foreground'>
+                baseControl.length > 0 && 
+                <>
+                <div className={`${color[0]} absolute top-2 left-2 w-[calc(100%-1rem)] h-auto backdrop-blur-md bg-current/20 shadow-glass2 rounded-xl p-2 flex flex-col justify-start items-start font-medium overflow-hidden`}>
+                    <div className='w-full h-auto flex flex-row justify-start gap-1 overflow-x-auto rounded-xl scrollbar-hide '>
+                        <Button className="h-10 bg-transparent text-blue-600 backdrop-blur-md shadow-glass2 truncate min-w-0" variant="secondary"><Volume2 />86%</Button>
                         {
                             baseControl.map((value) => {
                                 const data = baseButton.filter(item=>item.id==value)[0]
                                 return (
-                                    <Button className="h-12 " size="default" variant="outline" key={value} onClick={() => {onBaseBtnPress(data.id)}}>{data.icon}{data.name}</Button>
+                                    <Button className="h-10 active:bg-muted-foreground/50" size="default" variant="secondary" key={value} onClick={() => {onBaseBtnPress(data.id)}}>{data.icon}{data.name}</Button>
                                 )
                             })
                         }
-                        </div>
-                    }
-                    {
-                        linkControl.length > 0 &&
-                        <div className='max-w-100 w-auto h-auto flex flex-row justify-start items-start gap-2 '>
-                        {
-                            linkControl.map((value) => {
-                                return value.show && (
-                                    <div key={value.id} className='flex items-center gap-1 text-secondary-foreground'>
-                                        <Button className="h-12" size="default" variant="outline" onClick={() => {onLinkBtnPress(value)}}>
-                                            <span className='w-auto overflow-hidden'>{value.label}</span>
-                                        </Button>
-                                    </div>
-                                )
-                            })
-                        }
-                        </div>
-                    }
+                    </div>
                 </div>
+                <div className="h-13 shrink-0" />
+                </>
             }
             {
+                linkControl.length > 0 &&
+                <>
+                <div className={`${color[0]} absolute top-17 left-2 w-[calc(100%-1rem)] h-auto backdrop-blur-md bg-current/20 shadow-glass2 rounded-xl p-2 flex flex-col justify-start items-start font-medium overflow-hidden`}>
+                    <div className='w-full h-auto flex flex-row justify-start gap-1 overflow-x-auto scrollbar-hide '>
+                    {
+                        linkControl.map((value) => {
+                            return value.show && (
+                                <div key={value.id} className='flex items-center gap-1 text-secondary-foreground'>
+                                    <Button className="h-10 active:bg-muted-foreground/50 " size="default" variant="outline" onClick={() => {onLinkBtnPress(value)}}>
+                                        <span className='w-auto overflow-hidden '>{value.label}</span>
+                                    </Button>
+                                </div>
+                            )
+                        })
+                    }
+                    </div>
+                </div>
+                <div className="h-13 shrink-0" />
+                </>
+            }
+            
+            {
                 fileType == 'EXE' &&
-                <div className={` ${color[0]} w-full h-auto bg-current/10 border border-[#888888]/20 rounded-md p-2 flex flex-col justify-start items-start overflow-hidden`}>
-                    <div className='w-full h-full flex flex-col justify-start overflow-y-auto scrollbar-hide'>
+                <div className={` ${color[0]} w-full h-auto backdrop-blur-md bg-current/20 shadow-glass2 rounded-md py-3 px-2 flex flex-col justify-start items-start font-medium overflow-hidden`}>
+                    <div className='w-full h-full flex flex-col justify-start gap-1 overflow-y-auto scrollbar-hide '>
                         <div className="text-xs">一级控制&nbsp;<span>↓</span></div>
-                        <div className='grid grid-cols-4 gap-1'>
+                        <div className='grid grid-cols-4 gap-2'>
                             {
                                 controlJson?.length > 0 && controlJson?.map((item,index)=>{
                                     return item.show && (
-                                        <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center text-sm border border-[#888888]/20 rounded-md ${firstSelected==index? 'bg-current ' : 'bg-secondary '} min-h-18 py-1`} onClick={()=>{onFirstPress(item,index)}}>
+                                        <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center backdrop-blur-md shadow-glass2 rounded-md overflow-hidden ${firstSelected==index? 'bg-current ' : 'bg-white dark:bg-secondary'} min-h-14 py-1`} onClick={()=>{onFirstPress(item,index)}}>
                                             <span className={`flex flex-1 items-center justify-center px-1 ${firstSelected==index? 'text-secondary dark:text-secondary-foreground ':'text-secondary-foreground dark:text-secondary-foreground'}`}>{item.label}</span>
                                             {showEdit && (
-                                                <div className="mt-1 flex w-full items-center justify-center gap-1 px-1">
-                                                    <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-purple-500/10 text-[11px] text-purple-600" title="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([index]); onAddControlNode?.(2, [index]); }}>
-                                                        <PlusIcon className="size-3.5" />下级
-                                                    </button>
-                                                    <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-yellow-500/10 text-[11px] text-yellow-700" title="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [index]); }}>
-                                                        <PenSquare className="size-3.5" />编辑
-                                                    </button>
-                                                </div>
+                                                <ButtonGroup>
+                                                    <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PlusIcon className='text-blue-500'/>} label="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([index]); onAddControlNode?.(2, [index]); }} />
+                                                    <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [index]);  }} />
+                                                    <TipButton variant="secondary" size="icon-xs" side="bottom" view={<TrashIcon className='text-destructive'/>} label="删除按钮及子集" onClick={(e) => { e.stopPropagation(); askDeleteNode([index], item.label); }} />
+                                                </ButtonGroup>
                                             )}
                                         </div>
                                     )
                                 })
                             }
-                            {showEdit && (<Button className={`min-w-12 w-auto h-12 text-purple-500`} size="default" variant="outline" onClick={() => onAddControlNode?.(1, [])}><PlusIcon />添加按钮</Button>)}
+                            {showEdit && (<Button className={`w-auto min-h-18 text-blue-500 opacity-80`} size="default" variant="secondary" onClick={() => onAddControlNode?.(1, [])}><PlusIcon />添加按钮</Button>)}
                         </div>
                         {
                             firstSelected !== null && controlJson[firstSelected].children?.length > 0 &&
@@ -305,23 +351,20 @@ export const SoftwareControlPage = (props) => {
                                     {
                                         controlJson[firstSelected].children?.map((item,index)=>{
                                             return item.show && (
-                                                <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center text-sm border border-[#888888]/20 rounded-md ${secondSelected==index? 'bg-current ' : 'bg-secondary '} min-h-18 py-1`} onClick={()=>{onSecondPress(item,index)}}>
+                                                <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center backdrop-blur-md shadow-glass2 rounded-md overflow-hidden ${secondSelected==index? 'bg-current ' : 'bg-white dark:bg-secondary '} min-h-14 py-1`} onClick={()=>{onSecondPress(item,index)}}>
                                                     <span className={`flex flex-1 items-center justify-center px-1 ${secondSelected==index? 'text-secondary dark:text-secondary-foreground ':'text-secondary-foreground dark:text-secondary-foreground'}`}>{item.label}</span>
                                                     {showEdit && (
-                                                        <div className="mt-1 flex w-full items-center justify-center gap-1 px-1">
-                                                            <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-purple-500/10 text-[11px] text-purple-600" title="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([firstSelected, index]); onAddControlNode?.(3, [firstSelected, index]); }}>
-                                                                <PlusIcon className="size-3.5" />下级
-                                                            </button>
-                                                            <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-yellow-500/10 text-[11px] text-yellow-700" title="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [firstSelected, index]); }}>
-                                                                <PenSquare className="size-3.5" />编辑
-                                                            </button>
-                                                        </div>
+                                                        <ButtonGroup >
+                                                            <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PlusIcon className='text-blue-500'/>} label="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([firstSelected, index]); onAddControlNode?.(3, [firstSelected, index]); }} />
+                                                            <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑按钮" onClick={(e) => {  e.stopPropagation(); onEditControlNode?.(item, [firstSelected, index]);  }} />
+                                                            <TipButton variant="secondary" size="icon-xs" side="bottom" view={<TrashIcon className='text-destructive'/>} label="删除按钮及子集" onClick={(e) => { e.stopPropagation(); askDeleteNode([firstSelected, index], item.label); }} />
+                                                        </ButtonGroup>
                                                     )}
                                                 </div>
                                             )
                                         })
                                     }
-                                    {showEdit && (<Button className={`min-w-12 w-auto h-12 text-purple-500`} size="default" variant="outline" onClick={() => onAddControlNode?.(2, [firstSelected])}><PlusIcon />添加按钮</Button>)}
+                                    {showEdit && (<Button className={`w-auto min-h-18 text-blue-500 opacity-80`} size="default" variant="secondary" onClick={() => onAddControlNode?.(2, [firstSelected])}><PlusIcon />添加按钮</Button>)}
                                 </div>
                                 
                             </>
@@ -335,23 +378,20 @@ export const SoftwareControlPage = (props) => {
                                 {
                                     controlJson[firstSelected].children[secondSelected].children?.map((item,index)=>{
                                         return item.show && (
-                                            <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center text-sm border border-[#888888]/20 rounded-md ${thirdSelected==index ? ' bg-current' : 'bg-secondary'} min-h-18 py-1`} onClick={()=>{onThirdPress(item,index)}}>
+                                            <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center backdrop-blur-md shadow-glass2 rounded-md overflow-hidden ${thirdSelected==index ? ' bg-current' : 'bg-white dark:bg-secondary'} min-h-14 py-1`} onClick={()=>{onThirdPress(item,index)}}>
                                                 <span className={`flex flex-1 items-center justify-center px-1 ${thirdSelected==index? 'text-secondary dark:text-secondary-foreground ':'text-secondary-foreground dark:text-secondary-foreground'}`}>{item.label}</span>
                                                 {showEdit && (
-                                                    <div className="mt-1 flex w-full items-center justify-center gap-1 px-1">
-                                                        <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-purple-500/10 text-[11px] text-purple-600" title="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([firstSelected, secondSelected, index]); onAddControlNode?.(4, [firstSelected, secondSelected, index]); }}>
-                                                            <PlusIcon className="size-3.5" />下级
-                                                        </button>
-                                                        <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-yellow-500/10 text-[11px] text-yellow-700" title="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [firstSelected, secondSelected, index]); }}>
-                                                            <PenSquare className="size-3.5" />编辑
-                                                        </button>
-                                                    </div>
+                                                    <ButtonGroup >
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PlusIcon className='text-blue-500'/>} label="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([firstSelected, secondSelected, index]); onAddControlNode?.(4, [firstSelected, secondSelected, index]); }} />
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [firstSelected, secondSelected, index]); }} />
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<TrashIcon className='text-destructive'/>} label="删除按钮及子集" onClick={(e) => { e.stopPropagation(); askDeleteNode([firstSelected, secondSelected, index], item.label); }} />
+                                                    </ButtonGroup>
                                                 )}
                                             </div>
                                         )
                                     })
                                 }
-                                {showEdit && (<Button className={`min-w-12 w-auto h-12 text-purple-500`} size="default" variant="outline" onClick={() => onAddControlNode?.(3, [firstSelected, secondSelected])}><PlusIcon />添加按钮</Button>)}
+                                {showEdit && (<Button className={`w-auto min-h-18 text-blue-500 opacity-80`} size="default" variant="secondary" onClick={() => onAddControlNode?.(3, [firstSelected, secondSelected])}><PlusIcon />添加按钮</Button>)}
                             </div>
                             </>
                         }
@@ -364,23 +404,20 @@ export const SoftwareControlPage = (props) => {
                                 {
                                     controlJson[firstSelected].children[secondSelected].children[thirdSelected].children?.map((item,index)=>{
                                         return item.show && (
-                                            <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center text-sm border border-[#888888]/20 rounded-md ${fourthSelected==index ? ' bg-current ' : 'bg-secondary '} min-h-18 py-1`} onClick={()=>{onFourthPress(item,index)}}>
+                                            <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center backdrop-blur-md shadow-glass2 rounded-md overflow-hidden ${fourthSelected==index ? ' bg-current ' : 'bg-white dark:bg-secondary '} min-h-14 py-1`} onClick={()=>{onFourthPress(item,index)}}>
                                                 <span className={`flex flex-1 items-center justify-center px-1 ${fourthSelected==index? 'text-secondary dark:text-secondary-foreground ':'text-secondary-foreground dark:text-secondary-foreground'}`}>{item.label}</span>
                                                 {showEdit && (
-                                                    <div className="mt-1 flex w-full items-center justify-center gap-1 px-1">
-                                                        <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-purple-500/10 text-[11px] text-purple-600" title="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([firstSelected, secondSelected, thirdSelected, index]); onAddControlNode?.(5, [firstSelected, secondSelected, thirdSelected, index]); }}>
-                                                            <PlusIcon className="size-3.5" />下级
-                                                        </button>
-                                                        <button type="button" className="flex h-7 flex-1 items-center justify-center gap-0.5 rounded bg-yellow-500/10 text-[11px] text-yellow-700" title="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [firstSelected, secondSelected, thirdSelected, index]); }}>
-                                                            <PenSquare className="size-3.5" />编辑
-                                                        </button>
-                                                    </div>
+                                                    <ButtonGroup>
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PlusIcon className='text-blue-500'/>} label="添加下级按钮" onClick={(e) => { e.stopPropagation(); selectPath([firstSelected, secondSelected, thirdSelected, index]); onAddControlNode?.(5, [firstSelected, secondSelected, thirdSelected, index]);  }} />
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [firstSelected, secondSelected, thirdSelected, index]); }} />
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<TrashIcon className='text-destructive'/>} label="删除按钮及子集" onClick={(e) => { e.stopPropagation(); askDeleteNode([firstSelected, secondSelected, thirdSelected, index], item.label); }} />
+                                                    </ButtonGroup>
                                                 )}
                                             </div>
                                         )
                                     })
                                 }
-                                {showEdit && (<Button className={`min-w-12 w-auto h-12 text-purple-500`} size="default" variant="outline" onClick={() => onAddControlNode?.(4, [firstSelected, secondSelected, thirdSelected])}><PlusIcon />添加按钮</Button>)}
+                                {showEdit && (<Button className={`w-auto min-h-18 text-blue-500 opacity-80`} size="default" variant="secondary" onClick={() => onAddControlNode?.(4, [firstSelected, secondSelected, thirdSelected])}><PlusIcon />添加按钮</Button>)}
                             </div>
                             </>
                         }
@@ -393,20 +430,19 @@ export const SoftwareControlPage = (props) => {
                                 {
                                     controlJson[firstSelected].children[secondSelected].children[thirdSelected].children[fourthSelected].children?.map((item,index)=>{
                                         return item.show && (
-                                            <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center text-sm border border-[#888888]/20 rounded-md ${fifthSelected==index ? ' bg-current ' : 'bg-secondary '} min-h-18 py-1`} onClick={()=>{onFifthPress(item,index)}}>
+                                            <div key={index} className={`relative w-full h-auto flex flex-col justify-center items-center text-center backdrop-blur-md shadow-glass2 rounded-md overflow-hidden ${fifthSelected==index ? ' bg-current ' : 'bg-white dark:bg-secondary '} min-h-14 py-1`} onClick={()=>{onFifthPress(item,index)}}>
                                                 <span className={`flex flex-1 items-center justify-center px-1 ${fifthSelected==index? 'text-secondary dark:text-secondary-foreground ':'text-secondary-foreground dark:text-secondary-foreground'}`}>{item.label}</span>
                                                 {showEdit && (
-                                                    <div className="mt-1 flex w-full items-center justify-center px-1">
-                                                        <button type="button" className="flex h-7 w-full items-center justify-center gap-0.5 rounded bg-yellow-500/10 text-[11px] text-yellow-700" title="编辑按钮" onClick={(e) => { e.stopPropagation(); onEditControlNode?.(item, [firstSelected, secondSelected, thirdSelected, fourthSelected, index]); }}>
-                                                            <PenSquare className="size-3.5" />编辑
-                                                        </button>
-                                                    </div>
+                                                    <ButtonGroup >
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑按钮" onClick={(e) => {  e.stopPropagation(); onEditControlNode?.(item, [firstSelected, secondSelected, thirdSelected, fourthSelected, index]); }} />
+                                                        <TipButton variant="secondary" size="icon-xs" side="bottom" view={<TrashIcon className='text-destructive'/>} label="删除按钮及子集" onClick={(e) => { e.stopPropagation(); askDeleteNode([firstSelected, secondSelected, thirdSelected, fourthSelected, index], item.label); }} />
+                                                    </ButtonGroup>
                                                 )}
                                             </div>
                                         )
                                     })
                                 }
-                                {showEdit && (<Button className={`min-w-12 w-auto h-12 text-purple-500`} size="default" variant="outline" onClick={() => onAddControlNode?.(5, [firstSelected, secondSelected, thirdSelected, fourthSelected])}><PlusIcon />添加按钮</Button>)}
+                                {showEdit && (<Button className={`w-auto min-h-18 text-blue-500 opacity-80`} size="default" variant="secondary" onClick={() => onAddControlNode?.(5, [firstSelected, secondSelected, thirdSelected, fourthSelected])}><PlusIcon />添加按钮</Button>)}
                             </div>
                             </>
                         }
@@ -417,14 +453,14 @@ export const SoftwareControlPage = (props) => {
 
             {
                 fileType == "VIDEO" && 
-                <div className={` ${color[0]} w-full h-auto bg-current/10 border border-[#888888]/20 rounded-md p-2 flex flex-col justify-start items-start overflow-hidden`}>
+                <div className={` ${color[0]} w-full h-auto bg-current/20 backdrop-blur-md shadow-glass2 rounded-md p-2 flex flex-col justify-start items-start overflow-hidden`}>
                     <div className='w-full h-full flex flex-col justify-start overflow-y-auto scrollbar-hide'>
                         
                         <div className=' grid grid-cols-2 gap-1'>
                             {
                                 videoControlButton?.map((item,index)=>{
                                     return (
-                                        <div key={index} className={`w-full h-auto flex flex-col justify-center items-center text-center gap-1 text-sm border px-2 py-4 border-[#888888]/20 rounded-md ${firstSelected==index? 'bg-current ' : 'bg-secondary'} min-h-12`} onClick={()=>{onOtherPress(item,index)}}>
+                                        <div key={index} className={`w-full h-auto flex flex-col justify-center items-center text-center gap-1 border px-2 py-4 border-[#888888]/20 rounded-md ${firstSelected==index? 'bg-current ' : 'bg-white dark:bg-secondary'} min-h-14`} onClick={()=>{onOtherPress(item,index)}}>
                                             <span className={`${firstSelected==index? ' text-white' : ' text-secondary-foreground'}`}>{item.icon}</span>
                                             <span className={`${firstSelected==index? ' text-white' : ' text-secondary-foreground'}`}>{item.bName}</span>
                                         </div>
@@ -438,14 +474,14 @@ export const SoftwareControlPage = (props) => {
 
             {
                 fileType == "PPT" &&
-                <div className={` ${color[0]} w-full h-auto bg-current/10 border border-[#888888]/20 rounded-md p-2 flex flex-col justify-start items-start overflow-hidden`}>
+                <div className={` ${color[0]} w-full h-auto backdrop-blur-md bg-current/20 shadow-glass2 rounded-md p-2 flex flex-col justify-start items-start overflow-hidden`}>
                     <div className='w-full h-full flex flex-col justify-start overflow-y-auto scrollbar-hide'>
                         
                         <div className=' grid grid-cols-4 gap-1'>
                             {
                                 pptControlButton?.map((item,index)=>{
                                     return (
-                                        <div key={index} className={`w-full h-auto flex flex-col justify-center items-center text-center gap-1 text-sm border px-2 py-4 border-[#888888]/20 rounded-md ${firstSelected==index? 'bg-current' : 'bg-secondary'} min-h-12`} onClick={()=>{onOtherPress(item,index)}}>
+                                        <div key={index} className={`w-full h-auto flex flex-col justify-center items-center text-center gap-1 border px-2 py-4 border-[#888888]/20 rounded-md ${firstSelected==index? 'bg-current' : 'bg-white dark:bg-secondary'} min-h-14`} onClick={()=>{onOtherPress(item,index)}}>
                                             <span className={`${firstSelected==index? ' text-white' : 'text-secondary-foreground'}`}>{item.icon}</span>
                                             <span className={`${firstSelected==index? ' text-white' : ' text-secondary-foreground'}`}>{item.bName}</span>
                                         </div>
@@ -459,12 +495,12 @@ export const SoftwareControlPage = (props) => {
 
             {
                 fileType == "HTML" &&
-                <div className={`${color[0]} w-full h-auto bg-current/10 border border-[#888888]/20 rounded-md p-2 flex flex-row gap-2 justify-start items-start overflow-hidden`}>
+                <div className={`${color[0]} w-full h-auto backdrop-blur-md bg-current/20 shadow-glass2 rounded-md p-2 flex flex-row gap-2 justify-start items-start overflow-hidden`}>
                     <div className='h-full w-16 bg-secondary flex flex-col justify-start items-center rounded-md p-1 gap-2'>
                         {
                             htmlControlButton?.map((item,index)=>{
                                 return (
-                                    <div key={index} className={`w-full h-auto flex flex-col justify-center items-center text-center gap-1 text-sm border px-2 py-4 border-[#888888]/20 rounded-md ${firstSelected==index? 'bg-current ' : 'bg-secondary'} min-h-12`} onClick={()=>{onOtherPress(item,index)}}>
+                                    <div key={index} className={`w-full h-auto flex flex-col justify-center items-center text-center gap-1 border px-2 py-4 border-[#888888]/20 rounded-md ${firstSelected==index? 'bg-current ' : 'bg-white dark:bg-secondary'} min-h-14`} onClick={()=>{onOtherPress(item,index)}}>
                                         <span className={`${firstSelected==index? ' text-white' : ' text-secondary-foreground'}`}>{item.icon}</span>
                                         <span className={`${firstSelected==index? ' text-white' : ' text-secondary-foreground'} text-xs` }>{item.bName}</span>
                                     </div>
@@ -478,6 +514,21 @@ export const SoftwareControlPage = (props) => {
             }
             
             
+            {/* 删除按钮：二次确认 */}
+            <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
+                <AlertDialogContent size="sm">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>删除按钮及子集？</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            确定删除「{deleteTarget?.label}」及其全部下级按钮吗？此操作不可恢复。
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>取消</AlertDialogCancel>
+                        <AlertDialogAction variant="destructive" onClick={confirmDeleteNode}>确认删除</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }
@@ -495,13 +546,13 @@ export const HardwareControlPage2 = (props) => {
         code_To_Client(item.id).then(res=>{ 
             // console.log(res.data)
             if (res.data.code == 200) {
-                toast('提示信息', { description: res.data.msg })
+                toast.success('提示信息', { description: res.data.msg })
             }else{
-                toast('提示信息', { description: res.data.msg })
+                toast.warning('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{ 
             console.log(err)
-            toast('提示信息', { description: err })
+            toast.error('提示信息', { description: err })
         })
     }
 
@@ -517,7 +568,7 @@ export const HardwareControlPage2 = (props) => {
                 }
             }).catch(err=>{
                 console.log(err)
-                toast('提示信息', { description: err })
+                toast.error('提示信息', { description: err })
                 setCodeData([])
             })
         }else{
@@ -528,16 +579,17 @@ export const HardwareControlPage2 = (props) => {
 
     return ( 
         <div className='relative h-full w-full px-3 '>
-            <div className='w-full h-full flex flex-col justify-start overflow-y-auto scrollbar-hide '>
-                <div className='grid grid-cols-2 gap-1'>
+            <div className='w-full h-full flex flex-col justify-start overflow-y-auto scrollbar-hide font-medium'>
+                <div className='grid grid-cols-2 gap-2'>
                     {
                         codeData?.map((item,index)=>{
                             return (
-                                <div key={index} className={`w-full h-auto flex flex-row justify-between items-center text-center gap-1 text-sm border px-2 py-4 border-[#888888]/60 rounded-md ${selected==index? 'bg-current ' : 'bg-secondary '} min-h-12`}>
-                                    <Button size="default" variant="secondary" onClick={()=>{onPress(item,index)}}>{item.codeName}</Button>
+                                <div key={index} className={`w-full h-auto flex flex-row justify-between items-center text-center gap-2 border px-2 py-4 border-[#888888]/20 rounded-md shadow-xs ${selected==index? 'bg-current ' : 'bg-white dark:bg-secondary'} min-h-12`} onClick={()=>{onPress(item,index)}}>
+                                    <span className={`pl-2 ${selected==index? 'text-secondary dark:text-secondary-foreground ':'text-secondary-foreground dark:text-secondary-foreground'}`}>{item.codeName}</span>
                                     {showEdit && (
-                                <Button size="sm" variant="secondary" onClick={()=>onEditCode?.(item.id)}><PenSquare />编辑</Button>
-                            )}
+                                        // <Button size="sm" variant="secondary" onClick={()=>onEditCode?.(item.id)}><PenSquare />编辑</Button>
+                                        <TipButton variant="secondary" size="icon-sm" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑按钮" onClick={(e) => {e.stopPropagation();onEditCode?.(item.id)}} />
+                                    )}
                                 </div>
                             )
                         })
@@ -550,7 +602,7 @@ export const HardwareControlPage2 = (props) => {
 }
 
 export const HardwareControlPage = (props) => { 
-    const { status,color } = props;
+    const { status,color,currentPavilion } = props;
 
     const [deviceList,setDeviceList] = useState([]);
 
@@ -572,29 +624,29 @@ export const HardwareControlPage = (props) => {
     }
 
     useEffect(()=>{
-        get_Global_Device().then(res=>{
+        currentPavilion && get_Global_Device(currentPavilion).then(res=>{
             if(res.data.code == 200){
                 // console.log(res.data.data)
                 setDeviceList(res.data.data)
             }else{
                 setDeviceList([])
-                toast('提示信息', { description: res.data.msg })
+                toast.error('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{
             console.log(err)
             setDeviceList([])
-            toast('提示信息', { description: err })
+            toast.error('提示信息', { description: err })
         })
-    },[])
+    },[currentPavilion])
 
     return (
         <div className={`absolute top-0 left-0 w-full h-full overflow-x-scroll bg-black/50 backdrop-blur-md flex flex-row justify-center items-center scrollbar-hide py-10 px-10 pt-30 z-40 ${color[0]} ${ status ? 'block' : 'hidden' }`}>
             <div className='w-full h-full max-w-400 flex flex-row justify-center items-center gap-4 '>
-                <div className='w-full h-full flex-1 p-2 gap-2 bg-white flex flex-col justify-start items-center rounded-medium overflow-y-auto px-2 scrollbar-line scroll-smooth' >
+                <div className='w-full h-full flex-1 gap-4 bg-white flex flex-col justify-start items-center rounded-xl overflow-y-auto p-4 scrollbar-line scroll-smooth' >
                 {
                     deviceList.length > 0 && deviceList.map((item,index)=>{
                         return(
-                            <div key={index} className={`h-auto w-full border-1 border-[#888888]/60 ${selected==index ? 'bg-current': 'bg-white'} rounded-md p-2 flex flex-row justify-start items-center gap-3 `} onClick={()=>onDevicePress(item,index)}>
+                            <div key={index} className={`h-auto w-full border border-[#888888]/60 ${selected==index ? 'bg-current': 'bg-white'} rounded-md p-2 flex flex-row justify-start items-center gap-3 `} onClick={()=>onDevicePress(item,index)}>
                                 {
                                     item.iconSvg !== '' ?
                                     <div className={`w-12 h-12 ${selected == index ? 'bg-white': 'bg-current/20 '} p-2 rounded-sm`} dangerouslySetInnerHTML={{ __html: changeIconColor(item.iconSvg,color[2])}}></div>
@@ -602,7 +654,7 @@ export const HardwareControlPage = (props) => {
                                     <div className="w-12 h-12 bg-white p-2 rounded-sm"><span className="inline-block align-middle text-white"></span></div>
                                 }
                                 <div className='w-auto h-full flex flex-col justify-center items-start gap-1'>
-                                    <span className={`text-base whitespace-nowrap text-ellipsis overflow-hidden text-center w-auto ${selected == index ? 'text-white': 'text-black'} `}>{item.deviceName}</span>
+                                    <span className={`whitespace-nowrap text-ellipsis overflow-hidden text-center w-auto ${selected == index ? 'text-white': 'text-black'} `}>{item.deviceName}</span>
                                     <span className='text-sm text-[#888888]'>{item.deviceIp}</span>
                                 </div>
                             </div>
@@ -611,7 +663,7 @@ export const HardwareControlPage = (props) => {
                 }
                 </div>
 
-                <div className='w-auto h-full flex-2 flex flex-row justify-center items-center gap-2 py-3 bg-white rounded-medium'>
+                <div className='w-auto h-full flex-2 flex flex-row justify-center items-center gap-2 py-3 bg-white rounded-xl'>
                     <HardwareControlPage2 currentDevice={currentDevice} />
                 </div>
             </div>
@@ -632,13 +684,13 @@ export const DeviceCode = ({codeList}) => {
         code_To_Client(item.id).then(res=>{ 
             // console.log(res.data)
             if (res.data.code == 200) {
-                toast('提示信息', { description: res.data.msg })
+                toast.success('提示信息', { description: res.data.msg })
             }else{
-                toast('提示信息', { description: res.data.msg })
+                toast.warning('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{ 
             console.log(err)
-            toast('提示信息', { description: err })
+            toast.error('提示信息', { description: err })
         })
     }
 

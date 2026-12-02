@@ -19,6 +19,19 @@ export const getEhMessage = () => {
   });
 }
 
+// 修改展厅主题颜色
+export const updateEhColor = (color) => {
+  const formData = new FormData();
+  formData.append('color',color)
+  return quickClient({
+    url:'/main/api/change_eh_color',
+    method:'post',
+    data:formData,
+    // 不要手动指定 Content-Type：浏览器需要自动补 multipart boundary，
+    // 否则 Django 的 request.POST 解析不到 color 字段。
+  });
+}
+
 
 // 登录接口
 export const getLogin = (params) => {
@@ -26,9 +39,6 @@ export const getLogin = (params) => {
     url:'/main/api/login',
     method:'post',
     data:JSON.stringify(params),
-    headers:{
-      'Content-Type':'application/form-data'
-    }
   });
 }
 
@@ -271,10 +281,13 @@ export const get_Device = (id) => {
 }
 
 // 整馆设备及命令接口
-export const get_Global_Device = () => {
+export const get_Global_Device = (id) => {
+  const formData = new FormData();
+  formData.append('id',Number(id))
   return quickClient({
     url:'/main/api/getGlobalDevice',
     method:'post',
+    data:formData,
     headers:{
       'Content-Type':'application/form-data'
     }

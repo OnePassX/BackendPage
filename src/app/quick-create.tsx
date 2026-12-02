@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetFooter, SheetTitle } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ChevronDownIcon, PenSquare, PlusIcon, EyeIcon, EyeOffIcon, Pen, Edit, CodeIcon } from "lucide-react";
-import { get_Model_List,get_List,get_Content_List,get_Welcome,set_Welcome,get_HwModel_List,get_Now_HwModel,getEhMessage,get_Device,update_Note,change_Content } from "@/api/quick.js";
+import { ChevronDownIcon, PenSquare, PlusIcon, EyeIcon, EyeOffIcon, Pen, Edit, CodeIcon, Palette, CircleCheck, CircleX} from "lucide-react";
+import { get_Model_List,get_List,get_Content_List,get_Welcome,set_Welcome,get_HwModel_List,get_Now_HwModel,getEhMessage,get_Device,update_Note,change_Content,updateEhColor } from "@/api/quick.js";
 import {
     getPavilionList,
     getMachineList,
@@ -47,7 +48,9 @@ import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
-} from "@/components/ui/resizable"
+} from "@/components/ui/resizable";
+
+import { TipButton } from "@/components/tip-button";
 
 // const fileTypeData = [
 //     {
@@ -160,13 +163,13 @@ function SelectableList({
             {items.map((item) => {
                 const selected = selectedKey != null && String(item.id) === selectedKey;
                 return (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2" key={item.id}>
                     <div
                         key={item.id}
                         onClick={() => onSelect(String(item.id))}
                         className={cn(
-                            "flex w-full items-center gap-2  rounded-lg border border-[#888888]/20 px-2 py-2 text-left text-sm transition-colors",
-                            selected ? "bg-current" : "bg-secondary ",
+                            "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors backdrop-blur-md shadow-glass2",
+                            selected ? "bg-current" : "bg-white dark:bg-secondary",
                             item.disabled && "cursor-not-allowed bg-gray-500/10 opacity-60",
                         )}
                     >
@@ -180,7 +183,7 @@ function SelectableList({
                             )}
                         </span>
                         {showEdit && (
-                            <Button variant="secondary" className="text-xs" onClick={()=> onEdit(String(item.id))}><PenSquare />编辑</Button>
+                            <Button variant="secondary" size="icon-sm" className="text-yellow-500" onClick={()=> onEdit(String(item.id))}><PenSquare /></Button>
                         )}
                     </div>
                     
@@ -207,6 +210,8 @@ const Index = () =>{
     const [fullScreen,setFullScreen] = useState(false);
     // 是否显示所有「添加/编辑」按钮（默认隐藏，保持控制界面干净）
     const [showEditActions, setShowEditActions] = useState(false);
+    // 模式/展区/展项编辑（更高权限方能开放）
+    const [showAdminEdit, setShowAdminEdit] = useState(true);
     // 时间参数
     const [currentTime, setCurrentTime] = useState({ time: '', week: '', date: '' });
 
@@ -299,7 +304,7 @@ const Index = () =>{
     // 颜色
     const colorVariants = {
         // 'blue':['text-[#1818C7]','bg-[#1818C7]','#1818C7'],
-        'blue':['text-[#0940ad]','bg-[#0940ad]','#0940ad'],
+        'blue':['text-[#2F7BFF]','bg-[#2F7BFF]','#2F7BFF'],
         'yellow': ['text-[#B69151]','bg-[#B69151]','#B69151'],
         'green': ['text-[#5EB04E]','bg-[#5EB04E]','#5EB04E'],
         'red': ['text-[#D02E2E]','bg-[#D02E2E]','#D02E2E'],
@@ -309,8 +314,13 @@ const Index = () =>{
         'brown': ['text-[#A05E2E]','bg-[#A05E2E]','#A05E2E'],
         'gray': ['text-[#A0A0A0]','bg-[#A0A0A0]','#A0A0A0'],
         'black': ['text-[#000000]','bg-[#000000]','#000000'],
-        'white': ['text-[#888888]','bg-[#888888]','#888888'],
+        'white': ['text-[#cccccc]','bg-[#cccccc]','#cccccc'],
         'cyan': ['text-[#0EA5A5]','bg-[#0EA5A5]','#0EA5A5']
+    }
+    // 主题色中文名（下拉菜单展示用）
+    const colorLabels: Record<string, string> = {
+        blue: '蓝色', yellow: '金色', green: '绿色', red: '红色', orange: '橙色', pink: '粉色',
+        purple: '紫色', brown: '棕色', gray: '灰色', black: '黑色', white: '白色', cyan: '青色'
     }
 
     const week = ["星期天", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
@@ -379,10 +389,10 @@ const Index = () =>{
     
         if (!document.fullscreenElement) {
             document.documentElement.requestFullscreen().then(() => {
-                toast('提示信息', { description: '进入全屏成功！' })
+                toast.success('提示信息', { description: '进入全屏成功！' })
                 setFullScreen(true)
             }).catch(() => {
-                toast('提示信息', { description: '进入全屏失败！' })
+                toast.warning('提示信息', { description: '进入全屏失败！' })
                 setFullScreen(false)
             });
         } else {
@@ -417,11 +427,11 @@ const Index = () =>{
                 setSoftwareControlList([])
                 setBaseControlList([])
                 setLinkControlList([])
-                toast('提示信息', { description: res.data.msg })
+                toast.warning('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{
             console.log(err)
-            toast('提示信息', { description: err })
+            toast.error('提示信息', { description: err })
         })
 
         
@@ -438,12 +448,12 @@ const Index = () =>{
                         setDeviceList(res.data.data)
                     }else{
                         setDeviceList([])
-                        toast('提示信息', { description: res.data.msg })
+                        toast.warning('提示信息', { description: res.data.msg })
                     }
                 }).catch(err=>{
                     console.log(err)
                     setDeviceList([])
-                    toast('提示信息', { description: err })
+                    toast.error('提示信息', { description: err })
                 })
                 
                 exhibitList.length > 0 && exhibitList.map((item)=>{
@@ -497,7 +507,7 @@ const Index = () =>{
     const setWelcome = () => {
         
         set_Welcome(welcomeText).then(res=>{ 
-            res.data.code==200 && toast('提示信息', { description: res.data.msg })
+            res.data.code==200 && toast.success('提示信息', { description: res.data.msg })
         }).catch(err=>{ 
             console.log(err)
         })
@@ -511,11 +521,11 @@ const Index = () =>{
                 setHwModelList(res.data.data)
             }else{
                 setHwModelList([])
-                toast('提示信息', { description: res.data.msg })
+                toast.warning('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{ 
             console.log(err)
-            toast('提示信息', { description: '接口访问错误！' })
+            toast.error('提示信息', { description: '接口访问错误！' })
         })
         
         get_Now_HwModel().then(res=>{
@@ -525,7 +535,7 @@ const Index = () =>{
             }
         }).catch(err=>{ 
             console.log(err)
-            toast('提示信息', { description: '接口访问错误！' })
+            toast.error('提示信息', { description: '接口访问错误！' })
         })
     }
 
@@ -534,10 +544,30 @@ const Index = () =>{
             // console.log(res.data.data)
             if(res.data.code == 200){
                 const ehMessage = res.data.data?.[0]
-                if (ehMessage) setColor(ehMessage.color)
+                // 后端 color 存的是色系 key；非法值回落到默认色，避免 colorVariants[key] 取空
+                if (ehMessage?.color && colorVariants[ehMessage.color]) setColor(ehMessage.color)
             }
         }).catch(err=>{
             console.log(err)
+        })
+    }
+
+    // 切换展厅主题色：本地立即生效，保存失败则回滚
+    const handleColorChange = (next: string) => {
+        if (!next || next === color || !colorVariants[next]) return
+        const prev = color
+        setColor(next)
+        updateEhColor(next).then(res => {
+            if (res?.data?.code == 200) {
+                toast.success('提示信息', { description: `展厅主题已切换为${colorLabels[next] ?? next}` })
+            } else {
+                setColor(prev)
+                toast.warning('提示信息', { description: res?.data?.msg || '主题切换失败' })
+            }
+        }).catch(err => {
+            console.log(err)
+            setColor(prev)
+            toast.error('提示信息', { description: '接口访问错误！' })
         })
     }
 
@@ -563,13 +593,13 @@ const Index = () =>{
         console.log(id,data)
         update_Note(id,data).then(res=>{
             if(res.data.code == 200){
-                toast('提示信息', { description: res.data.msg })
+                toast.success('提示信息', { description: res.data.msg })
             }else{
-                toast('提示信息', { description: res.data.msg })
+                toast.warning('提示信息', { description: res.data.msg })
             }
         }).catch(err=>{ 
             console.log(err)
-            toast('提示信息', { description: err })
+            toast.error('提示信息', { description: err })
         })
         setEditable(false)
     }
@@ -688,6 +718,39 @@ const Index = () =>{
             .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "保存失败"))
     }
 
+    // 删除内容控制按钮节点（c_control）：path 为待删节点在树中的下标路径
+    const deleteControlNode = (path: number[]): Promise<boolean> => {
+        const contentId = (softwareControlList as any)?.id
+        if (!contentId) {
+            toast.error("请先选择内容")
+            return Promise.resolve(false)
+        }
+        if (!Array.isArray(path) || path.length === 0) return Promise.resolve(false)
+        const raw = (softwareControlList as any)?.controlJson
+        const root: ControlNode[] = Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : []
+        if (path.length === 1) {
+            root.splice(path[0], 1)
+        } else {
+            let parent: any = root[path[0]]
+            for (let i = 1; i < path.length - 1; i++) parent = parent?.children?.[path[i]]
+            if (!parent?.children?.length) {
+                toast.error("未找到父节点")
+                return Promise.resolve(false)
+            }
+            parent.children.splice(path[path.length - 1], 1)
+        }
+        return updateContentControl({ id: contentId, c_control: JSON.stringify(root) })
+            .then(() => {
+                toast.success("按钮已删除")
+                refreshContent()
+                return true
+            })
+            .catch((e: unknown) => {
+                toast.error(e instanceof Error ? e.message : "删除失败")
+                return false
+            })
+    }
+
     // 刷新设备列表（保存设备后）
     const refreshDevice = () => {
         const eid = Number(Array.from(currentExhibit)[0])
@@ -715,42 +778,24 @@ const Index = () =>{
                     >
                         {/* 展馆 */}
                         <span className="truncate text-xl">{p.name}</span>
-                        {showEditActions && (
-                            <Button
-                                className="text-yellow-500"
-                                variant="secondary"
-                                size="default"
-                                title="编辑展馆"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    loadAndEdit("pavilion", p.id, () => getPavilionList({ page: 1, limit: 1000 }));
-                                }}
-                            >
-                                <PenSquare /> 编辑展厅
-                            </Button>
-                        )}
+                        {
+                            showEditActions && <TipButton variant="outline" size="icon-sm" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑展厅" onClick={(e) => { e.stopPropagation();loadAndEdit("pavilion", p.id, () => getPavilionList({ page: 1, limit: 1000 })); }} />
+                        }
                     </div>
 
                 ))}
-                {showEditActions && (
-                    <Button
-                        className="h-full shrink-0 text-purple-500"
-                        variant="outline"
-                        onClick={() => openDialog("pavilion", null)}
-                        title="添加展厅"
-                    >
-                        <PlusIcon /> 添加展厅
-                    </Button>
-                )}
+                {
+                    showEditActions && <TipButton variant="outline" size="icon-lg" side="bottom" view={<PlusIcon className='text-blue-500'/>} label="添加展厅" onClick={() => { openDialog("pavilion", null) }} />
+                }
             </div>
             <div className="relative w-full h-full dark:bg-[#11181C] bg-gray-50 tracking-widest flex justify-center overflow-hidden touch-manipulation rounded-2xl">
 
-                {/* <div className={`${colorVariants[color][0]} absolute -top-80 -left-25 w-240 h-240 bg-current/60 blur-[300px] z-0`}></div>
+                <div className={`${colorVariants[color][0]} absolute -top-80 -left-25 w-240 h-240 bg-current/60 blur-[300px] z-0 animate-spin`}></div>
                 <div className={`${colorVariants[color][0]} absolute top-25 left-150 w-130 h-130 bg-current/60 blur-[300px] z-0`}></div>
-                <div className={`${colorVariants[color][0]} absolute -top-37.5 right-0 w-230 h-240 bg-current/60 blur-[300px] z-0`}></div>
-                <div className={`${colorVariants[color][0]} absolute bottom-20 w-240 h-240 bg-current/60 blur-[300px] z-0`}></div> */}
+                <div className={`${colorVariants[color][0]} absolute -top-37.5 right-0 w-230 h-240 bg-current/60 blur-[300px] z-0 animate-spin`}></div>
+                <div className={`${colorVariants[color][0]} absolute bottom-20 w-240 h-240 bg-current/60 blur-[300px] z-0`}></div>
 
-                <div className={`${colorVariants[color][0]} absolute w-full h-full bg-current/60 z-0 bg-linear-to-b from-current/50 to-white dark:to-black`}></div>
+                {/* <div className={`${colorVariants[color][0]} absolute w-full h-full bg-current/60 z-0 bg-linear-to-b from-current/50 to-white dark:to-black`}></div> */}
                 {/* <div className={`${colorVariants[color][0]} absolute w-full h-full bg-current/60 z-0 bg-linear-to-b from-[#002E7B] to-[#7CB3FF]`}></div> */}
         
                 <XJ_Modal {...modalData}/>
@@ -760,7 +805,8 @@ const Index = () =>{
                             <SheetTitle className="text-center">欢迎词编辑</SheetTitle>
                         </SheetHeader>
                         <div className="flex-1 px-4 py-4">
-                            <Input
+                            <Textarea
+                                className="min-h-20"
                                 placeholder="请输入欢迎词"
                                 value={welcomeText ?? ""}
                                 onChange={(e) => setWelcomeText(e.target.value)}
@@ -777,148 +823,167 @@ const Index = () =>{
                     </SheetContent>
                 </Sheet>
 
-                <HardwareControlPage status={globalDeviceStatus} color={colorVariants[color]}></HardwareControlPage>
+                <HardwareControlPage status={globalDeviceStatus} color={colorVariants[color]} currentPavilion={currentPavilion}></HardwareControlPage>
                 
-                <div className="relative w-full h-full flex flex-col max-w-400">
-                    <div className="w-full h-36 py-4 px-10 flex flex-row justify-between items-center gap-8">
+                <div className="relative w-full h-full flex flex-col max-w-400 @container/header">
+                    <div className="w-full h-36 py-4 px-10 flex flex-col @xl/header:flex-row justify-around items-center gap-2 ">
                         {/* 时间及用户信息 */}
-                        <div className="w-auto h-full flex md:flex-row flex-col justify-center md:items-center items-start md:gap-4 gap-1 text-white" >
-                            <span className="md:text-7xl text-3xl">{currentTime.time}</span>
-                            <div className="flex md:flex-col flex-row justify-center items-start w-24">
-                                <span className="md:text-xl text-xs text-nowrap">{currentTime.date}</span>
-                                <span className="md:text-xl text-xs">{currentTime.week}</span>
+                        <div className="w-auto h-full flex flex-row justify-center items-center gap-4 text-white" >
+                            <span className="text-4xl @xs/header:text-7xl">{currentTime.time}</span>
+                            <div className="flex flex-col justify-center items-start w-24">
+                                <span className="text-xl text-nowrap">{currentTime.date}</span>
+                                <span className="text-xl ">{currentTime.week}</span>
                             </div>
                         </div>
                         {/* 功能按钮 */}
-                        <div className="w-auto h-full flex flex-row items-center gap-4 text-[#11181C]">
-                            <Button variant="secondary" className="z-30 h-10" onClick={()=> setIsOpen(true)}>
-                                <Edit /> 欢迎词编辑
+                        <div className="w-auto h-full flex flex-row flex-wrap items-center gap-2">
+                            <Button variant="outline" className="z-30 h-10 " onClick={()=> setIsOpen(true)}>
+                                <Edit /> <span className="hidden @2xl/header:block">欢迎词</span>
                             </Button>
-                            <Button variant="secondary" className="z-30 h-10" onClick={() => setShowEditActions((v) => !v)}>
-                                {showEditActions ? <EyeOffIcon /> : <EyeIcon />}
-                                {showEditActions ? "隐藏编辑" : "显示编辑"}
+                            <Button variant="outline" className="z-50 h-10" onClick={()=>setGlobalDeviceStatus(prev=>!prev)}> 
+                                <CodeIcon /> <span className="hidden @2xl/header:block">整馆</span>
                             </Button>
-                            <Button variant="secondary" className="z-50 h-10" onClick={()=>setGlobalDeviceStatus(prev=>!prev)}> 
-                                <CodeIcon /> 整馆指令
+                            {
+                                showAdminEdit &&
+                                <Button variant="outline" className="z-30 h-10" onClick={() => setShowEditActions((v) => !v)}>
+                                    { showEditActions ? <EyeOffIcon /> : <EyeIcon />}
+                                    <span className="hidden @3xl/header:block">{ showEditActions ? "隐藏编辑" : "显示编辑" }</span>
+                                </Button>
+                            }
+                            {
+                                showAdminEdit &&
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger render={
+                                        <Button variant="outline" className="z-30 h-10">
+                                            <Palette /> <span className="hidden @3xl/header:block">主题</span>
+                                        </Button>
+                                    } />
+                                    <DropdownMenuContent align="end" className="min-w-44">
+                                        
+                                        <DropdownMenuGroup>
+                                            <DropdownMenuLabel>展厅主题</DropdownMenuLabel>
+                                            <DropdownMenuRadioGroup value={color} onValueChange={(value) => handleColorChange(String(value))}>
+                                                {Object.entries(colorVariants).map(([key, variant]) => (
+                                                    <DropdownMenuRadioItem key={key} value={key} className="gap-2 py-1.5 pl-2">
+                                                        <span
+                                                            className="size-3.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/20"
+                                                            style={{ backgroundColor: variant[2] }}
+                                                        />
+                                                        <span>{colorLabels[key] ?? key}</span>
+                                                    </DropdownMenuRadioItem>
+                                                ))}
+                                            </DropdownMenuRadioGroup>
+                                        </DropdownMenuGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            }
+                            
+                            <Button variant="outline" className="z-30 h-10"  onClick={()=>onFullScreenPress()}>
+                                { fullScreen ? <AiOutlineFullscreenExit /> : <AiOutlineFullscreen /> }<span className="hidden @3xl/header:block">全屏</span>
                             </Button>
-                            <Button variant="secondary" className="z-50 h-10"  onClick={()=>onFullScreenPress()}>
-                                { fullScreen ? <AiOutlineFullscreenExit /> : <AiOutlineFullscreen /> }全屏
-                            </Button>
-                            <Button variant="secondary" className="z-50 h-10"  onClick={() => {navigate("/server/quickcreate")}}>
-                                <AiOutlineRedo className="animate-rotate360"/>刷新
+                            <Button variant="outline" className="z-30 h-10"  onClick={() => {navigate("/server/quickcreate")}}>
+                                <AiOutlineRedo className="animate-rotate360"/><span className="hidden @3xl/header:block">刷新 </span>
                             </Button>
                         </div>
                     </div>
                     <div className={`w-full h-10/12 px-10 pb-10 flex flex-row gap-0 sm:gap-4`} >
                         {/* 硬件模式列表 */}
-                        <div className={`flex-none w-0 lg:w-auto lg:flex-2 h-full ${colorVariants[color][0]} bg-secondary lg:flex flex-col justify-center gap-2 items-center rounded-lg overflow-hidden shadow-md hidden p-2`}>
+                        <div className={`flex-none w-0 lg:w-auto lg:flex-2 h-full ${colorVariants[color][0]} bg-secondary/80 lg:flex flex-col justify-center gap-2 items-center rounded-2xl overflow-hidden shadow-glass2 backdrop-blur-md hidden p-2`}>
                             {
                                 hwModelList.length > 0 && hwModelList?.map((item) => (
                                 
-                                    <div key={item.id} className={` ${ currentHwModel == item.id ? " bg-current": 'border border-[#888888]/20 bg-white/20 '} w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4 rounded-lg shadow-md cursor-pointer`} >
+                                    <div key={item.id} className={` ${ currentHwModel == item.id ? " bg-current/90": 'border border-secondary/78 bg-secondary '} w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4 rounded-lg shadow-glass2 backdrop-blur-md cursor-pointer`} >
                                         {
                                             item.modelIconSvg ? 
                                             <div className={`w-auto ${hwModelList.length >= 7 ? 'h-8': 'h-12'}`} dangerouslySetInnerHTML={{ __html: changeIconColor(item.modelIconSvg,`${currentHwModel==item.id ? '#FFFFFF':'#201f2c'}`)}}></div>
                                             :
                                             <MdOutlineModeStandby className={ ` w-auto h-12 ${currentHwModel==item.id ? 'text-[#FFFFFF]':'text-[#201f2c]'}`} />
                                         }
-                                        <span className={`${currentHwModel == item.id ? "text-white": "text-[#201f2c]"} text-sm text-center`}>{item.modelName}</span>
+                                        <span className={`${currentHwModel == item.id ? "text-secondary": "text-secondary-foreground"} dark:text-secondary-foreground text-sm text-center`}>{item.modelName}</span>
 
-                                        {showEditActions && (
-                                            <Badge
-                                                variant="secondary"
-                                                className="cursor-pointer"
-                                                onClick={(e) => { e.stopPropagation(); loadAndEdit("hmodel", item.id, () => getHmodelList({ page: 1, limit: 1000 })); }}
-                                            >
-                                                <PenSquare />编辑模式
-                                            </Badge>
+                                        {showAdminEdit && showEditActions && (
+                                            <TipButton variant="secondary" size="icon-lg" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑模式" onClick={(e) => { e.stopPropagation(); loadAndEdit("hmodel", item.id, () => getHmodelList({ page: 1, limit: 1000 })); }} />
                                         )}
                                     </div>
                                 ))
                                 
                             }
-                            {showEditActions && (
+                            {showAdminEdit && showEditActions && (
                                 <div
                                     onClick={() => openDialog("hmodel", null)}
-                                    className="w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4  rounded-lg shadow-md text-purple-500 border bg-secondary cursor-pointer"
+                                    className="w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4  rounded-lg shadow-md text-blue-500 border bg-secondary cursor-pointer"
                                 >
-                                    <MdOutlineModeStandby className="w-auto h-12" />
-                                    <span className="text-sm text-center">添加硬件模式</span>
+                                    <PlusIcon className="w-auto h-12" />
+                                    <span className="text-xs text-center">添加硬件模式</span>
                                 </div>
                             )}
                         </div>
                         {/* 软件模式列表 */}
-                        <div className={`flex-none w-0 lg:w-auto lg:flex-3 h-full bg-secondary shadow-md pb-2  rounded-lg relative overflow-hidden`}>
-                            <div className="absolute top-0 left-0 w-full h-20 flex flex-col justify-center items-center gap-3 bg-secondary z-10">
-                                <div className={`w-full flex flex-row justify-start items-center px-3 gap-2 overflow-hidden`}>
+                        <div className={`flex-none w-0 lg:w-auto lg:flex-3 h-full bg-secondary/80 backdrop-blur-md shadow-glass2 pb-2 rounded-2xl relative overflow-hidden`}>
+                            <div className="absolute top-0 left-0 w-full h-auto flex flex-col justify-center items-center backdrop-blur-sm z-10">
+                                <div className={`w-full flex flex-row justify-start items-center p-3 gap-2 overflow-hidden`}>
                                     <div className={`bg-current/20 p-2  rounded-lg ${colorVariants[color][0]}`}><SiDropbox size={24}/></div>
                                     <span className="text-base text-nowrap text-secondary-foreground">模式</span>
                                 </div>
-                                <div className="h-0.5 w-11/12 bg-[#888888]/30  rounded-lg"></div>
+                                <Separator />
                             </div>
-                            <div className={`w-full h-full overflow-y-auto z-0 px-2 scrollbar-line scroll-smooth ${colorVariants[color][0]}`}>
+                            <div className={`w-full h-full overflow-y-auto z-0 px-2 scrollbar-hide scroll-smooth ${colorVariants[color][0]}`}>
                                 <div className="h-20" />
-                                <div className={`w-full h-[calc(100%-6rem)] bg-[#F9F9FA] flex flex-col justify-start items-center rounded-lg shadow-md`}>
+                                <div className={`w-full h-[calc(100%-6rem)] flex flex-col justify-start items-center gap-2`}>
                                     {
                                         modelList.length > 0 && modelList?.map((item) => (
                                         
-                                            <div key={item.id} className={` ${ currentModel == item.id ? " bg-current": ' bg-secondary '} w-full flex-1 h-auto border-b border-[#888888]/20 first:rounded-t-md last:rounded-b-md last:border-0 flex flex-col justify-center items-center gap-4 py-4 cursor-pointer `}>
+                                            <div key={item.id} className={` ${ currentModel == item.id ? " bg-current/90": ' bg-secondary '} w-full flex-1 h-auto rounded-lg flex flex-col justify-center items-center gap-4 py-4 cursor-pointer backdrop-blur-md shadow-glass2`}>
                                                 {
                                                     item.modelIconSvg ? 
-                                                    <div className={`w-1/3 h-auto ${ item.current == 1 ? 'bg-white': 'bg-current/20' } p-1  rounded-lg `} dangerouslySetInnerHTML={{ __html: changeIconColor(item.modelIconSvg,colorVariants[color][2])}}></div>
+                                                    <div className={`w-1/3 h-auto ${ item.current == 1 ? 'bg-secondary': 'bg-current/20' } p-1  rounded-lg `} dangerouslySetInnerHTML={{ __html: changeIconColor(item.modelIconSvg,colorVariants[color][2])}}></div>
                                                     :
-                                                    <div className={`w-1/3 h-auto ${ item.current == 1 ? 'bg-white': 'bg-current/20' } p-1  rounded-lg flex justify-center items-center`}><span className={`inline-block align-middle ${colorVariants[color][0]}`}>{ item.modelName[0] }</span></div>
+                                                    <div className={`w-1/3 h-auto ${ item.current == 1 ? 'bg-secondary': 'bg-current/20' } p-1  rounded-lg flex justify-center items-center`}><span className={`inline-block align-middle ${colorVariants[color][0]}`}>{ item.modelName[0] }</span></div>
                                                 }
                                                 <span className={`${ currentModel == item.id ? "text-white": "text-[#201f2c]"} text-sm`}>{item.modelName}</span>
-                                                {showEditActions && (
-                                                    <Badge
-                                                        variant="secondary"
-                                                        className="cursor-pointer"
-                                                        onClick={(e) => { e.stopPropagation(); loadAndEdit("smodel", item.id, () => getSmodelList({ page: 1, limit: 1000 })); }}
-                                                    >
-                                                        <PenSquare />编辑模式
-                                                    </Badge>
+                                                {showAdminEdit && showEditActions && (
+                                                    <TipButton variant="secondary" size="icon-lg" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑模式" onClick={(e) => { e.stopPropagation(); loadAndEdit("smodel", item.id, () => getSmodelList({ page: 1, limit: 1000 })); }} />
                                                 )}
                                             </div>
                                             
                                         ))
                                     }
-                                    {showEditActions && (
+                                    {showAdminEdit &&showEditActions && (
                                         <div
                                             onClick={() => openDialog("smodel", null)}
-                                            className="w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4 rounded-b-lg shadow-md text-purple-500 bg-secondary cursor-pointer"
+                                            className="w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4 rounded-b-lg shadow-md text-blue-500 bg-secondary cursor-pointer"
                                         >
-                                            <MdOutlineModeStandby className="w-auto h-12" />
-                                            <span className="text-sm text-center">添加软件模式</span>
+                                            <PlusIcon className="w-auto h-12" />
+                                            <span className="text-xs text-center">添加软件模式</span>
                                         </div>
                                     )}
                                 </div>
                             </div>
                         </div>
                         {/* 展项列表区域 */}
-                        <div className="flex-none w-0 sm:w-auto sm:flex-6  rounded-lg bg-secondary shadow-md h-full flex flex-row items-center text-secondary-foreground overflow-hidden ">
+                        <div className="flex-none w-0 h-full sm:w-auto sm:flex-6 flex flex-row items-center bg-secondary/80 backdrop-blur-md shadow-glass2 rounded-2xl text-secondary-foreground overflow-hidden ">
                             
                             {/* 展项列表 */}
-                            <div className="flex-1 relative h-full w-auto pb-2 overflow-hidden">
-                                <div className="absolute top-0 left-0 w-full h-20 flex flex-col justify-center items-center gap-3 bg-secondary z-10">
-                                    <div className={`w-full flex flex-row justify-between items-center px-3 gap-2 overflow-hidden`}>
+                            <div className="flex-1 relative h-full w-auto pb-2 overflow-hidden ">
+                                <div className="absolute top-0 left-0 w-full h-auto flex flex-col justify-center items-center z-10 backdrop-blur-sm ">
+                                    <div className={`w-full flex flex-row justify-between items-center p-3 gap-2 overflow-hidden`}>
                                         <div className="flex flex-row justify-center items-center gap-2" >
                                             <div className={`bg-current/20 p-2  rounded-lg ${colorVariants[color][0]}`}><PiListBold size={24}/></div>
                                             <span className="text-md text-nowrap">展区/展项列表</span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                            {showEditActions && (<Button className="text-purple-500" variant="outline" size="default" disabled={currentPavilion == null} onClick={() => openDialog("machine", null, currentPavilion)} title="添加展区"><PlusIcon />添加展区</Button>)}
+                                            {showAdminEdit &&showEditActions && (<Button className="text-blue-500" variant="outline" size="default" disabled={currentPavilion == null} onClick={() => openDialog("machine", null, currentPavilion)} title="添加展区"><PlusIcon />展区</Button>)}
                                         </div>
                                         
                                     </div>
-                                    <div className="h-0.5 w-11/12 bg-[#888888]/30  rounded-lg"></div>
+                                    <Separator />
                                 </div>
-                                <div className={`w-full h-full overflow-y-auto z-0 scrollbar-line px-2 scroll-smooth ${colorVariants[color][0]}`} >
+                                <div className={`w-full h-full overflow-y-auto z-0 scrollbar-hide px-2 scroll-smooth ${colorVariants[color][0]}`} >
                                     <div className="h-20" />
 
                                     {/* 当前展馆下的展区/展项 */}
-                                    <div className="flex flex-col gap-2">
+                                    <div className="flex flex-col ">
                                         {(tree.find((p: any) => p.id === currentPavilion)?.data ?? [])
                                             .filter((m: any) => m.show == 1)
                                             .map((m: any) => {
@@ -931,25 +996,33 @@ const Index = () =>{
                                                                     <ChevronDownIcon className={cn("size-4 shrink-0 transition-transform", expanded ? "rotate-180" : "")} />
                                                                     <span className="truncate">{m.name}</span>
                                                                 </button>
-                                                                {showEditActions && (<Button className="text-yellow-500" variant="outline" size="icon-sm" title="编辑展区" onClick={() => loadAndEdit("machine", m.id, () => getMachineList({ page: 1, limit: 1000 }), currentPavilion)}><PenSquare /></Button>)}
+                                                                {
+                                                                    showAdminEdit &&showEditActions && <TipButton variant="ghost" size="icon-sm" side="right" view={<PenSquare className='text-yellow-500'/>} label="编辑展项" onClick={() => loadAndEdit("machine", m.id, () => getMachineList({ page: 1, limit: 1000 }), currentPavilion)} />
+                                                                }
                                                             </div>
-                                                            {showEditActions && (<Button className="text-purple-500" variant="outline" size="sm" title="添加展项" onClick={() => openDialog("exhibit", null, m.id)}><PlusIcon />展项</Button>)}
+                                                            {
+                                                                showAdminEdit &&showEditActions && <Button className="text-blue-500" variant="outline" size="sm" title="添加展项" onClick={() => openDialog("exhibit", null, m.id)}><PlusIcon />展项</Button>
+                                                            }
                                                         </div>
                                                         {expanded && (
-                                                            <div className="px-2 pb-2">
+                                                            <div className="px-2 pb-1">
                                                                 {(m.data ?? []).map((e: any) => (
-                                                                    <div key={e.id} className="mb-2 flex items-center gap-2">
-                                                                        <button
-                                                                            type="button"
+                                                                    <div key={e.id} className="mb-2 flex items-center gap-2 ">
+                                                                        <div
                                                                             onClick={() => onExhibitChange(new Set([String(e.id)]), m.id)}
                                                                             className={cn(
-                                                                                "flex-1  rounded-lg border border-[#888888]/20 px-2 py-2 text-left text-sm",
-                                                                                Array.from(currentExhibit)[0] === String(e.id) ? "bg-current " : "bg-secondary text-secondary-foreground",
+                                                                                "flex-1 rounded-lg px-2 py-2 text-left text-base flex flex-row justify-between items-center backdrop-blur-md shadow-glass2 overflow-hidden",
+                                                                                Array.from(currentExhibit)[0] === String(e.id) ? "bg-current" : "bg-secondary text-secondary-foreground dark:bg-secondary",
                                                                             )}
                                                                         >
-                                                                            <span className={`block truncate  ${ Array.from(currentExhibit)[0] === String(e.id) ? 'text-secondary-foreground': 'text-secondary-foreground'}`}>{e.name}</span>
-                                                                        </button>
-                                                                        {showEditActions && (<Button className="text-yellow-500" variant="outline" size="icon-sm" title="编辑展项" onClick={() => loadAndEdit("exhibit", e.id, () => fetchExhibitList({ page: 1, limit: 1000 }), m.id)}><PenSquare /></Button>)}
+                                                                            <span className={`block truncate  ${ Array.from(currentExhibit)[0] === String(e.id) ? 'text-secondary ': 'text-secondary-foreground'} dark:text-secondary-foreground`}>{e.name}</span>
+                                                                            {
+                                                                                showEditActions && 
+                                                                                
+                                                                                <TipButton variant="secondary" size="icon-sm" side="left" view={<PenSquare className='text-yellow-500'/>} label="编辑展项" onClick={() => loadAndEdit("exhibit", e.id, () => fetchExhibitList({ page: 1, limit: 1000 }), m.id)} />
+                                                                            }
+                                                                        </div>
+                                                                        
                                                                     </div>
                                                                 ))}
                                                                 {(m.data ?? []).length === 0 && (
@@ -969,38 +1042,38 @@ const Index = () =>{
                         </div>
                         {/* 软件控制及硬件控制区域 */}
                         <div className={`flex-14 md:flex-14 h-full flex flex-col justify-start items-start gap-4 w-auto ${colorVariants[color][0]}`}>
-                            <Tabs defaultValue="content" className="w-full h-full flex flex-col gap-2">
-                                <TabsList className="w-full h-14!" >
-                                    <TabsTrigger value="content" className={`flex-1 text-base dark:data-active:bg-purple-700 data-active:bg-white`}>内容控制</TabsTrigger>
-                                    <TabsTrigger value="device" className="flex-1 text-base dark:data-active:bg-purple-700 data-active:bg-white">设备命令</TabsTrigger>
+                            <Tabs defaultValue="content" className="w-full h-full flex flex-col gap-2 ">
+                                <TabsList className={`w-full h-14! text-secondary-foreground bg-white-glass shadow-glass2 backdrop-blur-md rounded-2xl p-1`} >
+                                    <TabsTrigger value="content" className="flex-1 text-base dark:data-active:bg-secondary data-active:bg-secondary rounded-xl">内容控制</TabsTrigger>
+                                    <TabsTrigger value="device" className="flex-1 text-base dark:data-active:bg-secondary data-active:bg-secondary rounded-xl">设备命令</TabsTrigger>
                                     {   
                                         showEditActions &&
                                         <>
-                                        <TabsTrigger value="control" className="flex-1 text-base dark:data-active:bg-purple-700 data-active:bg-white">内容命令</TabsTrigger>
-                                        <TabsTrigger value="link" className="flex-1 text-base dark:data-active:bg-purple-700 data-active:bg-white">快捷控制</TabsTrigger>
-                                        <TabsTrigger value="vnc" className="flex-1 text-base dark:data-active:bg-purple-700 data-active:bg-white">远程画面</TabsTrigger>
+                                        <TabsTrigger value="control" className="flex-1 text-base dark:data-active:bg-secondary data-active:bg-secondary rounded-xl">内容命令</TabsTrigger>
+                                        <TabsTrigger value="link" className="flex-1 text-base dark:data-active:bg-secondary data-active:bg-secondary rounded-xl">快捷控制</TabsTrigger>
+                                        <TabsTrigger value="vnc" className="flex-1 text-base dark:data-active:bg-secondary data-active:bg-secondary rounded-xl">远程画面</TabsTrigger>
                                         </>
                                     }
-                                    <TabsTrigger value="commentary" className="flex-1 text-base dark:data-active:bg-purple-700 data-active:bg-white">讲解词</TabsTrigger>
+                                    <TabsTrigger value="commentary" className="flex-1 text-base dark:data-active:bg-secondary data-active:bg-white rounded-xl">讲解词</TabsTrigger>
                                 </TabsList>
                                 {/* 内容控制 */}
                                 <TabsContent value="content" className="w-full h-[calc(100%-3.6rem)]">
-                                    <div className="bg-secondary shadow-md  rounded-lg w-full h-full flex flex-row justify-center items-center overflow-hidden">
+                                    <div className="w-full h-full flex flex-row justify-center items-center bg-secondary/80 backdrop-blur-md shadow-glass2 rounded-2xl overflow-hidden ">
                                         {/* 内容列表 */}
                                         <ResizablePanelGroup orientation="horizontal">
                                             <ResizablePanel defaultSize="30%" className="relative ">
-                                                <div className="absolute top-0 left-0 w-full h-auto flex flex-col justify-start items-center gap-3 bg-secondary p-2 z-10 ">
-                                                    <div className={`w-full flex flex-row justify-between items-center gap-2 overflow-hidden `}>
+                                                <div className="absolute top-0 left-0 w-full h-auto flex flex-col justify-start items-center z-10 backdrop-blur-md">
+                                                    <div className={`w-full flex flex-row justify-between items-center gap-2 overflow-hidden p-3`}>
                                                         <div className="flex gap-2 justify-center items-center">
-                                                            <div className={`bg-current/20 p-2  rounded-lg ${colorVariants[color][0]}`}><MdContentCopy size={24}/></div>
+                                                            <div className={`bg-current/20 p-2  rounded-lg ${colorVariants[color][0]}`}><MdContentCopy size={20}/></div>
                                                             <span className="text-base text-nowrap text-secondary-foreground">内容列表</span>
                                                         </div>
-                                                        <div className="flex items-center gap-2">
-                                                            {showEditActions && (<Button className="text-purple-500" variant="outline" size="default" onClick={() => openDialog("content", null)} title="添加内容"> <PlusIcon />添加内容</Button>)}
-                                                        </div>
                                                         
+                                                        <div className="flex items-center gap-2">
+                                                            {showEditActions && (<Button className="text-blue-500" variant="outline" size="default" onClick={() => openDialog("content", null)} title="添加内容"> <PlusIcon />内容</Button>)}
+                                                        </div>
                                                     </div>
-                                                    <Separator orientation="horizontal" className=" rounded-lg w-1/2" />
+                                                    <Separator orientation="horizontal" />
                                                 </div>
                                                 <div className={`w-full h-full overflow-y-auto z-0 p-2 scrollbar-line scroll-smooth ${colorVariants[color][0]}`}>
                                                     <div className="h-16" />
@@ -1011,7 +1084,7 @@ const Index = () =>{
                                                             description: item.note == null ? "---" : item.note,
                                                             disabled: disabledContent.has(String(item.id)),
                                                             icon: (
-                                                                <div className="flex h-full items-center justify-center rounded-sm bg-white p-1">
+                                                                <div className="flex h-full items-center justify-center rounded-sm bg-secondary/60 backdrop-blur-md shadow-glass2 p-1">
                                                                     <img src={fileTypeData.filter((item2) => item2.type == item.fileType)[0]?.icon} className="h-10 w-10 object-contain" alt="file" />
                                                                 </div>
                                                             ),
@@ -1025,19 +1098,37 @@ const Index = () =>{
                                                 </div>
                                             </ResizablePanel>
                                             <ResizableHandle withHandle />
-                                            <ResizablePanel defaultSize="70%" className="flex flex-col">
-                                                <div className="w-full h-auto flex flex-col justify-center items-center gap-3 bg-secondary p-2 z-10">
-                                                    <div className={`w-full flex flex-row justify-between items-center gap-2 overflow-hidden `}>
+                                            <ResizablePanel defaultSize="70%" minSize="30%" maxSize="90%" className="flex flex-col">
+                                                <div className="w-full h-auto flex flex-col justify-center items-center z-10  backdrop-blur-md">
+                                                    <div className={`w-full flex flex-row justify-between items-center gap-2 overflow-hidden p-3`}>
                                                         <div className="flex gap-2 justify-center items-center">
-                                                            <div className={`bg-current/20 p-2 rounded-lg ${colorVariants[color][0]}`}><MdControlCamera  size={24}/></div>
+                                                            <div className={`bg-current/20 p-2 rounded-lg ${colorVariants[color][0]}`}><MdControlCamera  size={20}/></div>
                                                             <span className="text-base text-nowrap text-secondary-foreground">内容控制</span>
                                                         </div>
+                                                        <div className="flex items-center gap-2">
+                                                            {
+                                                                !currentExhibit.has('0') &&
+                                                                ( 
+                                                                    deviceList.length > 0 && deviceList.filter(item=>item.major==true)[0].isOnline ? 
+                                                                    <Button variant="secondary" className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300 ">
+                                                                        <CircleCheck />内容设备在线，可进行展项控制
+                                                                    </Button>
+                                                                    :
+                                                                    <Button variant="destructive"><CircleX />内容设备离线，请启动展项主机</Button> 
+                                                                )
+                                                            }
+                                                            
+                                                        </div>
                                                     </div>
-                                                    <Separator orientation="horizontal" className=" rounded-lg w-1/2" />
+                                                    <Separator orientation="horizontal" />
                                                 </div>
                                                 {
-                                                    softwareControlList?.length == 0 &&
-                                                    <div className="h-50 w-full flex justify-center items-center text-2xl">请点击展项</div>
+                                                    !currentExhibit.has('0') ? ( 
+                                                        softwareControlList?.length == 0 &&
+                                                        <div className="h-74 w-full flex justify-center items-center text-xl text-muted-foreground">请选择其他内容</div> 
+                                                    ):(
+                                                        <div className="h-74 w-full flex justify-center items-center text-xl text-muted-foreground">请点击展项</div> 
+                                                    )
                                                 }
                                                 <SoftwareControlPage
                                                     color={colorVariants[color]}
@@ -1050,6 +1141,7 @@ const Index = () =>{
                                                     showEdit={showEditActions}
                                                     onAddControlNode={openAddControlNode}
                                                     onEditControlNode={openEditControlNode}
+                                                    onDeleteControlNode={deleteControlNode}
                                                 />
                                             </ResizablePanel>
                                         </ResizablePanelGroup>
@@ -1060,30 +1152,20 @@ const Index = () =>{
                                     <div className="bg-secondary shadow-md  rounded-lg w-full h-full flex flex-row justify-center items-center overflow-hidden">
                                         {/* 设备列表 */}
                                         <div className={`flex-1 relative h-full w-auto overflow-hidden`}>
-                                            <div className="absolute top-0 left-0 w-full h-20 flex flex-col justify-center items-center gap-3 bg-secondary z-10">
-                                                <div className={`w-full flex flex-row justify-between items-center px-3 gap-2 overflow-hidden ${colorVariants[color][0]}`}>
+                                            <div className="absolute top-0 left-0 w-full h-auto flex flex-col justify-center items-center bg-secondary z-10">
+                                                <div className={`w-full flex flex-row justify-between items-center gap-2 overflow-hidden p-3`}>
                                                     <div className="flex gap-2 justify-center items-center">
-                                                        <div className={`bg-current/20 p-2  rounded-lg`}><MdDeviceHub size={24}/></div>
+                                                        <div className={`bg-current/20 p-2 rounded-lg ${colorVariants[color][0]}`}><MdDeviceHub size={20}/></div>
                                                         <span className="text-base text-nowrap text-secondary-foreground">设备列表</span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        {/* <Button
-                                                            className="text-yellow-500"
-                                                            variant="outline"
-                                                            size="default"
-                                                            disabled={Array.from(currentDevice)[0] === '0'}
-                                                            onClick={() => loadAndEdit("device", Number(Array.from(currentDevice)[0]), () => getDeviceList({ area: 1, link: Number(Array.from(currentExhibit)[0]), page: 1, limit: 1000 }))}
-                                                            title="编辑设备"
-                                                        >
-                                                            <PenSquare />编辑设备
-                                                        </Button> */}
-                                                        {showEditActions && (<Button className="text-purple-500" variant="outline" size="default" onClick={() => openDialog("device", null)} title="添加设备"> <PlusIcon />添加设备</Button>)}
+                                                        {showEditActions && (<Button className="text-blue-500" variant="outline" size="default" onClick={() => openDialog("device", null)} title="添加设备"> <PlusIcon />添加</Button>)}
                                                     </div>
                                                 </div>
-                                                <div className="h-0.5 w-11/12 bg-[#888888]/20  rounded-lg"></div>
+                                                <Separator orientation="horizontal" />
                                             </div>
-                                            <div className="w-full h-full overflow-y-auto z-0 px-2 scrollbar-line scroll-smooth bg-secondary">
-                                                <div className="h-20" />
+                                            <div className="w-full h-full overflow-y-auto z-0 p-2 scrollbar-line scroll-smooth bg-secondary">
+                                                <div className="h-16" />
                                                 <SelectableList
                                                     items={deviceList.map((item) => ({
                                                         id: item.id,
@@ -1103,18 +1185,18 @@ const Index = () =>{
                                                 />
                                             </div>
                                         </div>
-                                        <div className={`h-[calc(100%-2rem)] w-0.5 bg-[#888888]/20 rounded-lg `}></div>
+                                        <Separator orientation="vertical" />
                                         {/* 设备控制 */}
                                         <div className="flex-2 relative h-full w-auto overflow-hidden">
-                                            <div className="absolute top-0 left-0 w-full h-20 flex flex-col justify-center items-center gap-3 bg-secondary z-10">
-                                                <div className={`w-full flex flex-row justify-between items-center px-3 gap-2 overflow-hidden ${colorVariants[color][0]}`}>
+                                            <div className="absolute top-0 left-0 w-full h-auto flex flex-col justify-center items-center bg-secondary z-10">
+                                                <div className={`w-full flex flex-row justify-between items-center px-3 gap-2 overflow-hidden p-3`}>
                                                     <div className="flex gap-2 justify-center items-center">
-                                                        <div className={`bg-current/20 p-2  rounded-lg`}><MdControlCamera  size={24}/></div>
-                                                        <span className="text-md text-nowrap text-secondary-foreground">设备控制</span>
+                                                        <div className={`bg-current/20 p-2 rounded-lg`}><MdControlCamera size={20}/></div>
+                                                        <span className="text-base text-nowrap text-secondary-foreground">设备控制</span>
                                                     </div>
-                                                    {showEditActions && (<Button className="text-purple-500" variant="outline" size="default" disabled={Array.from(currentDevice)[0] === '0'} onClick={() => openDialog("code", null)} title="添加命令"> <PlusIcon />添加命令</Button>)}
+                                                    {showEditActions && (<Button className="text-blue-500" variant="outline" size="default" disabled={Array.from(currentDevice)[0] === '0'} onClick={() => openDialog("code", null)} title="添加命令"> <PlusIcon />添加</Button>)}
                                                 </div>
-                                                <div className="h-0.5 w-11/12 bg-[#888888]/20  rounded-lg"></div>
+                                                <Separator orientation="horizontal" />
                                                 
                                             </div>
                                             <div className="relative w-full h-full z-0 bg-secondary " >
@@ -1172,14 +1254,14 @@ const Index = () =>{
                                 </TabsContent>
                                 {/* 讲解词 */}
                                 <TabsContent value="commentary" className="w-full h-[calc(100%-3.5rem)]">
-                                    <div className="bg-[#F9F9FA] shadow-md  rounded-lg w-full h-full flex flex-row justify-center items-center overflow-hidden">
+                                    <div className="bg-secondary shadow-md  rounded-lg w-full h-full flex flex-row justify-center items-center overflow-hidden">
                                         
                                         <div className={`flex-1 relative h-full w-auto overflow-hidden`}>
-                                            <div className="absolute top-0 left-0 w-full h-20 flex flex-col justify-center items-center gap-3 bg-[#F9F9FA] z-10">
-                                                <div className={`w-full flex flex-row justify-between items-center px-3 gap-2 overflow-hidden ${colorVariants[color][0]}`}>
-                                                    <div className="w-auto h-auto flex flex-row justify-start items-center gap-2">
-                                                        <div className={`bg-current/20 p-2  rounded-lg ${colorVariants[color][0]}`}><MdOutlineTextSnippet size={24}/></div>
-                                                        <span className="text-base text-nowrap text-[#11181C]">展项讲解词</span>
+                                            <div className="absolute top-0 left-0 w-full h-auto flex flex-col justify-center items-center bg-secondary z-10">
+                                                <div className={`w-full flex flex-row justify-between items-center gap-2 overflow-hidden p-3`}>
+                                                    <div className="w-auto h-auto flex flex-row justify-start items-center gap-2 ">
+                                                        <div className={`bg-current/20 p-2  rounded-lg `}><MdOutlineTextSnippet size={20}/></div>
+                                                        <span className="text-base text-nowrap text-secondary-foreground">展项讲解词</span>
                                                     </div>
                                                     <div className={`w-auto h-auto flex flex-row justify-start items-center gap-2 `}>
                                                         {showEditActions && (
@@ -1191,11 +1273,11 @@ const Index = () =>{
                                                     </div>
                                                     
                                                 </div>
-                                                <div className="h-0.5 w-11/12 bg-[#888888]/20  rounded-lg"></div>
+                                                <Separator orientation="horizontal" />
                                             </div>
                                             <div className="w-full h-full overflow-y-auto z-0 px-2 scrollbar-line scroll-smooth ">
-                                                <div className="h-20" />
-                                                <Textarea disabled={!editable} className="h-[calc(100%-5.5rem)]" placeholder="请输入解说词，并点击保存按钮进行保存" value={exhibitNote} onChange={(e)=>setExhibitNote(e.target.value)}/>
+                                                <div className="h-16" />
+                                                <Textarea disabled={!editable} className="h-[calc(100%-5.5rem)] disabled:opacity-100" placeholder="请输入解说词，并点击保存按钮进行保存" value={exhibitNote} onChange={(e)=>setExhibitNote(e.target.value)}/>
                                                 {/* <NoteControl status={Array.from(currentExhibit)[0]} editable={editable} note={exhibitNote} onChange={(e)=>setExhibitNote(e)}/> */}
                                             </div>
                                         </div>

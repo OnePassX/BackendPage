@@ -4,6 +4,7 @@ import { apiDelete, apiGet, apiPost, apiPut, apiUploadContent } from './apiClien
 export const getPavilionList = (params) => apiGet('/api/pavilion/list', params);
 export const addPavilion = (params) => apiPost('/api/pavilion/add', params);
 export const updatePavilion = (params) => apiPut('/api/pavilion/update', params);
+export const updatePavilionDefault = (params) => apiPut('/api/pavilion/default', params);
 export const deletePavilion = (id) => apiDelete(`/api/pavilion/delete/${id}`);
 
 // ============ 展区 ============

@@ -200,7 +200,7 @@ export default function Page() {
                             </CardHeader>
                             <CardContent className="grid grid-cols-1 gap-4 @sm/main:grid-cols-2 @xl/main:grid-cols-4 @3xl/main:grid-cols-6 @6xl/main:grid-cols-8 @7xl/main:grid-cols-12 ">
                                 <Button variant="outline" className="w-full h-20 drop-shadow-xl" onClick={()=>navigate("/server/main", { replace: true })}><HomeIcon /> 首页</Button>
-                                <Button variant="outline" className="w-full h-20 drop-shadow-xl" onClick={()=>navigate("/server/quickcreate", { replace: true })}><BlocksIcon/> 快捷创建</Button>
+                                <Button variant="outline" className="w-full h-20 drop-shadow-xl" onClick={()=>navigate("/server/quickcreate", { replace: true })}><BlocksIcon/> 快捷编辑</Button>
                                 <Button variant="outline" className="w-full h-20 drop-shadow-xl" onClick={()=>navigate("/server/pme", { replace: true })}><ContainerIcon/> 展项管理</Button>
                                 <Button variant="outline" className="w-full h-20 drop-shadow-xl" onClick={()=>navigate("/server/content", { replace: true })}><FileBox /> 内容管理</Button>
                                 <Button variant="outline" className="w-full h-20 drop-shadow-xl" onClick={()=>navigate("/server/contentcode", { replace: true })}><CodeIcon/> 内容命令</Button>
@@ -254,7 +254,7 @@ export default function Page() {
                                         <span>{data?.whole_data.en_name}</span>
                                     </li>
                                     <CardAction className="flex flex-col justify-center items-center">
-                                        <span>色系</span>
+                                        <span>主题</span>
                                         <Badge variant="secondary" className="uppercase">{data?.whole_data.color}</Badge>
                                     </CardAction>
                                 </ul>

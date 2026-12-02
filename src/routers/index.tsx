@@ -1,97 +1,95 @@
+import React, { lazy, Suspense } from 'react';
+
 import NotFound from "@/lib/not-found";
 import BackendLogin from "@/app/login";
 import BackendLayout from "@/app/layout";
-import DashboardPage from "@/app/dashboard";
 import MenuRoutePage from "@/app/route-fallback";
 
-import UserPage from "@/app/system/user";
-import RolePage from "@/app/system/role";
-import MenuPage from "@/app/system/menu";
+const DashboardPage = lazy(() => import("@/app/dashboard"));
 
-import ManagePage from "@/app/main";
-import PavilionPage from "@/app/exhibition/pavilion";
-import MachinePage from "@/app/exhibition/machine";
-import ExhibitionPage from "@/app/exhibition/exhibition";
-import ContentCodePage from "@/app/exhibition/code";
-import PmePage from "@/app/exhibition/pme";
-import ContentPage from "@/app/exhibition/content";
+const UserPage = lazy(() => import("@/app/system/user"));
+const RolePage = lazy(() => import("@/app/system/role"));
+const MenuPage = lazy(() => import("@/app/system/menu"));
 
-import DevicePage from "@/app/device/index";
-import DeviceCodePage from "@/app/device/code";
+const ManagePage = lazy(() => import("@/app/main"));
+const PavilionPage = lazy(() => import("@/app/exhibition/pavilion"));
+const MachinePage = lazy(() => import("@/app/exhibition/machine"));
+const ExhibitionPage = lazy(() => import("@/app/exhibition/exhibition"));
+const ContentCodePage = lazy(() => import("@/app/exhibition/code"));
+const PmePage = lazy(() => import("@/app/exhibition/pme"));
+const ContentPage = lazy(() => import("@/app/exhibition/content"));
 
-import DictPage from "@/app/dict/index";
-import IconPage from "@/app/icon/index";
-import PreviewPage from "@/app/preview/index";
-import SettingPage from "@/app/setting/index";
+const DevicePage = lazy(() => import("@/app/device/index"));
+const DeviceCodePage = lazy(() => import("@/app/device/code"));
 
-import SoftwareModelPage from "@/app/model/smodel";
-import HardwareModelPage from "@/app/model/hmodel";
+const DictPage = lazy(() => import("@/app/dict/index"));
+const IconPage = lazy(() => import("@/app/icon/index"));
+const PreviewPage = lazy(() => import("@/app/preview/index"));
+const SettingPage = lazy(() => import("@/app/setting/index"));
 
-import ProcessPage from "@/app/model/process";
+const SoftwareModelPage = lazy(() => import("@/app/model/smodel"));
+const HardwareModelPage = lazy(() => import("@/app/model/hmodel"));
 
-import LogPage from "@/app/log/index";
+const ProcessPage = lazy(() => import("@/app/model/process"));
+
+const LogPage = lazy(() => import("@/app/log/index"));
 
 import QuickCreate from "@/app/quick-create";
 
+import FrontendIndex from "@/app/front/index";
+
+import FrontendLogin from "@/app/front/login";
+
 
 const routers = [
-    { title: '后台登录', path: '/', element: <BackendLogin /> },
-    { title: '后台登录', path: '/server/login', element: <BackendLogin /> },
-
     // ===== 后台管理 =====
+    { title: '后台登录', path: '/server/login', element: <BackendLogin /> },
     {
-      title: '后台管理',
-      path: '/server',
-      element: <BackendLayout />,
-      children: [
-        { path: '', element: <DashboardPage /> },
-        { path: 'dashboard', element: <DashboardPage /> },
+        title: '后台管理',
+        path: '/server',
+        element: <BackendLayout />,
+        children: [
+            { path: '', element: <DashboardPage /> },
+            { path: 'dashboard', element: <DashboardPage /> },
 
-        { path: 'user', element: <UserPage /> },
-        { path: 'role', element: <RolePage /> },
-        { path: 'menu', element: <MenuPage /> },
+            { path: 'user', element: <UserPage /> },
+            { path: 'role', element: <RolePage /> },
+            { path: 'menu', element: <MenuPage /> },
 
-        { path: 'main', element: <ManagePage /> },
+            { path: 'main', element: <ManagePage /> },
 
-        { path: 'pme', element: <PmePage /> },
-        { path: 'pavilion', element: <PavilionPage /> },
-        { path: 'machine', element: <MachinePage /> },
-        { path: 'exhibition', element: <ExhibitionPage /> },
-        { path: 'content', element: <ContentPage /> },
-        { path: 'contentcode', element: <ContentCodePage /> },
-        
-        { path: 'device', element: <DevicePage /> },
-        { path: 'code', element: <DeviceCodePage /> },
+            { path: 'pme', element: <PmePage /> },
+            { path: 'pavilion', element: <PavilionPage /> },
+            { path: 'machine', element: <MachinePage /> },
+            { path: 'exhibition', element: <ExhibitionPage /> },
+            { path: 'content', element: <ContentPage /> },
+            { path: 'contentcode', element: <ContentCodePage /> },
 
-        { path: 'dict', element: <DictPage /> },
-        { path: 'icon', element: <IconPage /> },
-        { path: 'preview', element: <PreviewPage /> },
-        { path: 'setting', element: <SettingPage /> },
+            { path: 'device', element: <DevicePage /> },
+            { path: 'code', element: <DeviceCodePage /> },
 
-        { path: 'smodel', element: <SoftwareModelPage /> },
-        { path: 'hmodel', element: <HardwareModelPage /> },
+            { path: 'dict', element: <DictPage /> },
+            { path: 'icon', element: <IconPage /> },
+            { path: 'preview', element: <PreviewPage /> },
+            { path: 'setting', element: <SettingPage /> },
 
-        { path: 'process', element: <ProcessPage /> },
-        
-        { path: 'backendlog', element: <LogPage /> },
+            { path: 'smodel', element: <SoftwareModelPage /> },
+            { path: 'hmodel', element: <HardwareModelPage /> },
 
-        { path: 'quickcreate', element: <QuickCreate /> },
-        // Wildcard: catches any /server/:path not matched above
-        // Shows the menu item name from API, or "页面组件待实现"
-        { path: '*', element: <MenuRoutePage /> },
-      ],
+            { path: 'process', element: <ProcessPage /> },
+
+            { path: 'backendlog', element: <LogPage /> },
+
+            { path: 'quickcreate', element: <QuickCreate /> },
+            
+            // Shows the menu item name from API, or "页面组件待实现"
+            { path: '*', element: <MenuRoutePage /> },
+        ],
     },
 
-    // ===== 前端大屏 =====
-    // {
-    //   title: '前端大屏',
-    //   path: '/login',
-    //   element: <FrontendLogin />,
-    // },{
-    //   title: '前端大屏',
-    //   path: '/index',
-    //   element: <FrontendIndex />,
-    // },
+    // ===== PAD端控制页面 =====
+    { title: '前端登录页', path: '/', element: <FrontendLogin /> },
+    { title: '前端控制页', path: '/index', element: <FrontendIndex /> },
 
     { title: 'Error', path: '*', element: <NotFound /> },
 ];
