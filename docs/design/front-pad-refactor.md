@@ -338,3 +338,36 @@ return <ControlPage mode="pad" initialPavilionId={initialPavilionId} ... />;
 - 远程画面左侧只剩当前展项设备；无支持设备时显示空态；
 - 内容列表的文件类型图标在 dev 与 build 后均能显示；
 - 展厅控制/欢迎词/讲解词/控制下发（FormData 请求）功能正常。
+
+### 阶段 3 第 5-12 项（2026-12-02）✅ 已完成
+
+对应 review 文档 P1-5 ~ P1-12：
+
+| 编号 | 问题 | 处理 |
+| --- | --- | --- |
+| P1-5 | 登录 cookie 过期时间算错、无 path、存明文密码、user_id 硬编码 | `login.tsx` 重写 cookie 逻辑：只存 `re_name/avatar/role_name`（`encodeURIComponent`），`expires = now + 7 天`，`path=/; SameSite=Lax`；不再写 `password` 与 `user_id`；不再用 cookie 自动登录（原 `getCookie()` 自动重登逻辑移除） |
+| P1-6 | 退出登录清 cookie 不彻底 | 阶段 1 已把清理逻辑移到 `front/index.tsx` 薄壳并带 `expires + path=/`；本次同步 cookie 白名单为 `re_name/avatar/role_name` |
+| P1-7 | 登录成功 toast 取错字段 `res.msg` | 改为 `res.data.msg ?? '登录成功'` |
+| P1-8 | 登录页强依赖 `eh_message`，失败整页空白 | 登录表单**始终渲染**；背景图/展馆名称改为「加载骨架 → 内容 / 失败提示+重新加载按钮」三态，接口失败不再阻塞登录 |
+| P1-9 | 无 loading、无防重复提交 | 新增 `submitting` state，按钮 `disabled` + 「登录中…」，表单改 `onSubmit`（支持回车提交），阻止空用户名/密码提交 |
+| P1-10 | 60s `setInterval` 无清理 | `control-page.tsx` effect 内保存 timer 并在 cleanup 中 `clearInterval` |
+| P1-11 | `location.search` 解析出 NaN | 阶段 1 已修复（薄壳 `useSearchParams + Number.isFinite`，`control-page` 已删除 `location.search` 解析）；本次复核无残留 |
+| P1-12 | 直接访问 `/index` 因无 `location.state` 被踢回登录页 | `front/index.tsx` 新增 `readLoginCookies()`：无路由 state 时用 cookie 中的展示信息兜底；仍无则 `Navigate to="/"` |
+
+**行为变化（需告知使用方）**
+
+- PAD 端**不再支持 cookie 自动登录**（原实现需要把密码写进 cookie 才能重放，安全上不可接受）；浏览器关闭后重新打开需重新输入用户名密码。
+- 刷新/直达 `/index` 仍可展示页面（cookie 仅用于展示用户名/头像/角色）；退出登录会清空这些 cookie 并回登录页。
+- 登录成功提示现在能正确显示后端返回的文案。
+
+**验证**
+
+- `tsc -p tsconfig.app.json --noEmit`：仍为 6 个既有 TS6133，无新增；
+- `npm run lint`：0 errors / 187 warnings（较上一轮 192 减少 5，来自登录页死代码/未使用导入清理）；
+- Vite dev 冒烟（3212）：`/` 200、`src/app/front/login.tsx` 200、`front/index.tsx` 200、`front/control-page.tsx` 200、`quick-create.tsx` 200，无编译错误。
+
+**待人工回归**
+
+- 错误用户名/密码、空输入、连点登录、回车登录；
+- 登录成功提示文案、刷新 `/index`、关闭浏览器后重开（需重新登录）、退出登录后刷新回到登录页；
+- 断开 `eh_message` 接口（或改错主接口地址）时登录页仍显示表单并可登录。

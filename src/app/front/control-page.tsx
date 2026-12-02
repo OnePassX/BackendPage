@@ -717,9 +717,10 @@ export function ControlPage(props: ControlPageProps) {
     }, [initialPavilionId, tree, currentPavilion])
 
     useEffect(()=>{ 
-        setInterval(()=>{ 
+        const timer = setInterval(()=>{ 
             setCurrentTime(getTime())
         },1000*60)
+        return () => clearInterval(timer)
     },[])
 
 
