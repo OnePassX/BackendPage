@@ -279,6 +279,31 @@ return <ControlPage mode="pad" initialPavilionId={initialPavilionId} ... />;
 - A：等阶段 2 完成后，与相关 WIP 一起整理提交（推荐）；
 - B：先用当前工作区全量提交一次，再单独做阶段 2 commit。
 
-### 阶段 2（未开始）
+### 阶段 2（2026-12-02）✅ 已完成
 
-见 §7 阶段 2：`canEdit` 收口、迁移切换条、`quick-create.tsx` 薄壳化、删除重复实现。
+**文件变化**
+
+| 文件 | 变化 |
+| --- | --- |
+| `src/app/front/control-page.tsx` | props 增加 `embedded`（默认 false）并派生 `canEdit = mode === "quick-create"`；`showEditActions` 初值改为 `mode === "quick-create"`；删除 `showAdminEdit`；新增展厅切换条（仅 `mode === "quick-create"` 渲染）；用户下拉/退出登录仅 `!embedded` 渲染并新增「去后台编辑」；主题下拉对所有模式开放；「显示编辑」开关仅 `canEdit`；刷新按钮按模式分流 |
+| `src/app/quick-create.tsx` | 1373 行 → 42 行薄壳：`useSession()` 取用户、`signOut()` 退出，渲染 `<ControlPage mode="quick-create" embedded />`，删除全部重复实现 |
+
+**行为变化**
+
+1. **PAD 模式**：不渲染任何新增/编辑/删除入口（`canEdit=false` 硬关闭，彻底避免 `/api/*` 403）；保留主题切换、欢迎词编辑、讲解词保存、查看/下发控制、远程画面；
+2. **quick-create 模式**：嵌入式渲染（隐藏用户/退出下拉，保留时间与操作工具条）；「显示编辑」默认展开；展厅切换条与「添加/编辑展厅」按钮在显示编辑时出现在顶部；
+3. **「去后台编辑」入口**：PAD 用户下拉菜单首项 → `/server/quickcreate`；无后台 session 时由 `BackendLayout` 重定向到 `/server/login`；
+4. **刷新**：PAD 保持原逻辑；quick-create 回到 `/server/quickcreate`（等价刷新）；
+5. 两页共用同一份状态/接口/表单/控制节点/主题/VNC 逻辑，后续只维护一处。
+
+**已知差异 / 待回归**
+
+- quick-create 的视觉采用 PAD 的响应式布局（断点、内容区无圆角），功能一致；如需保留旧 quick-create 的视觉细节，再单独调整；
+- VncPanel 整馆设备 `get_Global_Device()` 无参（P0-4）、无 major 设备崩溃（P0-3）、图标路径、cookie 等仍按约定留到阶段 3。
+
+**验证**
+
+- `tsc -p tsconfig.app.json --noEmit`：仍为 6 个既有 TS6133，无新增；
+- `npm run lint`：0 errors / 192 warnings（quick-create 旧实现的既有告警随文件删除而消失，control-page 保留原文件既有告警）；
+- Vite dev 冒烟（3202）：`/`、`/src/app/quick-create.tsx`、`/src/app/front/control-page.tsx`、`/src/app/front/index.tsx` 均 200；
+- 待人工回归：后台登录 → `/server/quickcreate`（切换展厅、显示/隐藏编辑、添加/编辑展厅与展区展项）；PAD 登录 → `/index`（无编辑入口、主题/欢迎词/讲解词、VNC、去后台编辑入口）。

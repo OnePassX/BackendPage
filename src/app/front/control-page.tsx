@@ -221,7 +221,9 @@ export interface ControlPageProps {
 }
 
 export function ControlPage(props: ControlPageProps) {
-    const { user, onLogout, initialPavilionId } = props;
+    const { mode, user, onLogout, embedded = false, initialPavilionId } = props;
+    // 是否可编辑：只有快捷创建模式开放；PAD 端只控制不编辑（避免走 /api/* 时因无后台 session 而 403）
+    const canEdit = mode === "quick-create";
 
     // 路由跳转
     const navigate = useNavigate();
@@ -237,10 +239,8 @@ export function ControlPage(props: ControlPageProps) {
     const [welcomeText, setWelcomeText] = useState('');
     // 全屏参数
     const [fullScreen,setFullScreen] = useState(false);
-    // 是否显示所有「添加/编辑」按钮（默认隐藏，保持控制界面干净）
-    const [showEditActions, setShowEditActions] = useState(false);
-    // 模式/展区/展项编辑（更高权限方能开放）
-    const [showAdminEdit, setShowAdminEdit] = useState(false);
+    // 是否显示所有「添加/编辑」按钮（快捷创建默认展开；PAD 端没有编辑入口）
+    const [showEditActions, setShowEditActions] = useState(mode === "quick-create");
     // 时间参数
     const [currentTime, setCurrentTime] = useState({ time: '', week: '', date: '' });
 
@@ -901,8 +901,32 @@ export function ControlPage(props: ControlPageProps) {
 
     return (
         <div className="w-full h-full flex flex-col gap-4 overflow-hidden tou">
-            {/* 展厅切换条：点击切换下方展区/展项列表 */}
-            
+            {/* 展厅切换条：仅快捷创建模式渲染；PAD 端展厅由 URL ?id= 决定，不显示切换条 */}
+            {mode === "quick-create" && (
+                <div className="h-16 w-full flex flex-row gap-4 shrink-0">
+                    {tree.length > 0 && tree.map((p: any) => (
+                        p.show == 1 &&
+                        <div
+                            key={p.id}
+                            onClick={() => onPavilionChange(p.id)}
+                            className={cn(
+                                "flex-1 rounded-lg border flex flex-row items-center justify-center gap-2 px-2 py-2 text-sm font-semibold cursor-pointer transition-colors",
+                                currentPavilion === p.id
+                                    ? `${colorVariants[color][1]} border-transparent text-white`
+                                    : "border-[#888888]/30 bg-white text-[#11181C]",
+                            )}
+                        >
+                            <span className="truncate text-xl">{p.name}</span>
+                            {canEdit && showEditActions && (
+                                <TipButton variant="outline" size="icon-sm" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑展厅" onClick={(e) => { e.stopPropagation(); loadAndEdit("pavilion", p.id, () => getPavilionList({ page: 1, limit: 1000 })); }} />
+                            )}
+                        </div>
+                    ))}
+                    {canEdit && showEditActions && (
+                        <TipButton variant="outline" size="icon-lg" side="bottom" view={<PlusIcon className='text-blue-500'/>} label="添加展厅" onClick={() => { openDialog("pavilion", null) }} />
+                    )}
+                </div>
+            )}
             <div className="relative w-full h-full dark:bg-[#11181C] bg-gray-50 tracking-widest flex justify-center overflow-hidden touch-manipulation ">
 
                 <div className={`${colorVariants[color][0]} absolute -top-80 -left-25 w-240 h-240 bg-current/60 blur-[300px] z-0 animate-spin`}></div>
@@ -950,27 +974,32 @@ export function ControlPage(props: ControlPageProps) {
                                     <span className="text-sm text-nowrap @xs/header:text-xl">{currentTime.date}</span>
                                     <span className="text-sm  @xs/header:text-xl">{currentTime.week}</span>
                                 </div>
-                                <DropdownMenu >
-                                    <DropdownMenuTrigger render={
-                                        <Button variant="link" size="lg" className="rounded-full">
-                                            <Avatar size="lg">
-                                                <AvatarImage src={userInfo.avatar} alt="shadcn" />
-                                                <AvatarFallback>{userInfo.re_name}</AvatarFallback>
-                                            </Avatar>
-                                            <div className="flex flex-col items-start">
-                                                <span className='text-secondary'>{userInfo.re_name}</span>
-                                                <span className="text-xs text-muted/60">{userInfo.role_name}</span>
-                                            </div>
-                                        </Button>
-                                    } />
-                                    <DropdownMenuContent className="w-32" side="right">
-                                        <DropdownMenuGroup>
-                                            <DropdownMenuItem variant="destructive">
-                                                <Button variant="destructive" onClick={()=>{onLogout?.()}}>退出登录</Button>
-                                            </DropdownMenuItem>
-                                        </DropdownMenuGroup>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
+                                {!embedded && (
+                                    <DropdownMenu >
+                                        <DropdownMenuTrigger render={
+                                            <Button variant="link" size="lg" className="rounded-full">
+                                                <Avatar size="lg">
+                                                    <AvatarImage src={userInfo.avatar} alt="shadcn" />
+                                                    <AvatarFallback>{userInfo.re_name}</AvatarFallback>
+                                                </Avatar>
+                                                <div className="flex flex-col items-start">
+                                                    <span className='text-secondary'>{userInfo.re_name}</span>
+                                                    <span className="text-xs text-muted/60">{userInfo.role_name}</span>
+                                                </div>
+                                            </Button>
+                                        } />
+                                        <DropdownMenuContent className="w-40" side="right">
+                                            <DropdownMenuGroup>
+                                                <DropdownMenuItem>
+                                                    <Button variant="outline" onClick={() => navigate("/server/quickcreate")}>去后台编辑</Button>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem variant="destructive">
+                                                    <Button variant="destructive" onClick={()=>{onLogout?.()}}>退出登录</Button>
+                                                </DropdownMenuItem>
+                                            </DropdownMenuGroup>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                )}
                             </div>
                             {/* 功能按钮 */}
                             <div className="w-auto h-full flex flex-row flex-wrap items-center gap-2">
@@ -981,44 +1010,47 @@ export function ControlPage(props: ControlPageProps) {
                                     <CodeIcon /> <span className="hidden @2xl/header:block">整馆</span>
                                 </Button>
                                 {
-                                    showAdminEdit &&
+                                    canEdit &&
                                     <Button variant="outline" className="z-30 h-10" onClick={() => setShowEditActions((v) => !v)}>
                                         { showEditActions ? <EyeOffIcon /> : <EyeIcon />}
                                         <span className="hidden @3xl/header:block">{ showEditActions ? "隐藏编辑" : "显示编辑" }</span>
                                     </Button>
                                 }
-                                {
-                                    showAdminEdit &&
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger render={
-                                            <Button variant="outline" className="z-30 h-10">
-                                                <Palette /> <span className="hidden @3xl/header:block">主题</span>
-                                            </Button>
-                                        } />
-                                        <DropdownMenuContent align="end" className="min-w-44">
-                                            
-                                            <DropdownMenuGroup>
-                                                <DropdownMenuLabel>展厅主题</DropdownMenuLabel>
-                                                <DropdownMenuRadioGroup value={color} onValueChange={(value) => handleColorChange(String(value))}>
-                                                    {Object.entries(colorVariants).map(([key, variant]) => (
-                                                        <DropdownMenuRadioItem key={key} value={key} className="gap-2 py-1.5 pl-2">
-                                                            <span
-                                                                className="size-3.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/20"
-                                                                style={{ backgroundColor: variant[2] }}
-                                                            />
-                                                            <span>{colorLabels[key] ?? key}</span>
-                                                        </DropdownMenuRadioItem>
-                                                    ))}
-                                                </DropdownMenuRadioGroup>
-                                            </DropdownMenuGroup>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                }
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger render={
+                                        <Button variant="outline" className="z-30 h-10">
+                                            <Palette /> <span className="hidden @3xl/header:block">主题</span>
+                                        </Button>
+                                    } />
+                                    <DropdownMenuContent align="end" className="min-w-44">
+                                        
+                                        <DropdownMenuGroup>
+                                            <DropdownMenuLabel>展厅主题</DropdownMenuLabel>
+                                            <DropdownMenuRadioGroup value={color} onValueChange={(value) => handleColorChange(String(value))}>
+                                                {Object.entries(colorVariants).map(([key, variant]) => (
+                                                    <DropdownMenuRadioItem key={key} value={key} className="gap-2 py-1.5 pl-2">
+                                                        <span
+                                                            className="size-3.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/20"
+                                                            style={{ backgroundColor: variant[2] }}
+                                                        />
+                                                        <span>{colorLabels[key] ?? key}</span>
+                                                    </DropdownMenuRadioItem>
+                                                ))}
+                                            </DropdownMenuRadioGroup>
+                                        </DropdownMenuGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                                 
                                 <Button variant="outline" className="z-30 h-10"  onClick={()=>onFullScreenPress()}>
                                     { fullScreen ? <AiOutlineFullscreenExit /> : <AiOutlineFullscreen /> }<span className="hidden @3xl/header:block">全屏</span>
                                 </Button>
-                                <Button variant="outline" className="z-30 h-10"  onClick={() => {navigate(window.location.pathname,{ replace: true })}}>
+                                <Button variant="outline" className="z-30 h-10"  onClick={() => {
+                                    if (embedded) {
+                                        navigate("/server/quickcreate", { replace: true });
+                                    } else {
+                                        navigate(window.location.pathname, { replace: true });
+                                    }
+                                }}>
                                     <AiOutlineRedo className="animate-rotate360"/><span className="hidden @3xl/header:block">刷新 </span>
                                 </Button>
                             </div>
@@ -1039,14 +1071,14 @@ export function ControlPage(props: ControlPageProps) {
                                         }
                                         <span className={`${currentHwModel == item.id ? "text-secondary": "text-secondary-foreground"} dark:text-secondary-foreground text-sm text-center`}>{item.modelName}</span>
 
-                                        { showAdminEdit && showEditActions && (
+                                        { canEdit && showEditActions && (
                                             <TipButton variant="secondary" size="icon-lg" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑模式" onClick={(e) => { e.stopPropagation(); loadAndEdit("hmodel", item.id, () => getHmodelList({ page: 1, limit: 1000 })); }} />
                                         )}
                                     </div>
                                 ))
                                 
                             }
-                            {showAdminEdit && showEditActions && (
+                            {canEdit && showEditActions && (
                                 <div
                                     onClick={() => openDialog("hmodel", null)}
                                     className="w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4  rounded-lg shadow-md text-blue-500 border bg-secondary cursor-pointer"
@@ -1079,14 +1111,14 @@ export function ControlPage(props: ControlPageProps) {
                                                     <div className={`w-auto @4xl/main:w-2/5 h-12 @4xl/main:h-auto ${ item.current == 1 ? 'bg-secondary': 'bg-current/20' } p-1  rounded-lg flex justify-center items-center`}><span className={`inline-block align-middle ${colorVariants[color][0]}`}>{ item.modelName[0] }</span></div>
                                                 }
                                                 <span className={`${ currentModel == item.id ? "text-white": "text-[#201f2c]"} text-sm truncate`}>{item.modelName}</span>
-                                                {showAdminEdit && showEditActions && (
+                                                {canEdit && showEditActions && (
                                                     <TipButton variant="secondary" size="icon-lg" side="bottom" view={<PenSquare className='text-yellow-500'/>} label="编辑模式" onClick={(e) => { e.stopPropagation(); loadAndEdit("smodel", item.id, () => getSmodelList({ page: 1, limit: 1000 })); }} />
                                                 )}
                                             </div>
                                             
                                         ))
                                     }
-                                    {showAdminEdit &&showEditActions && (
+                                    {canEdit &&showEditActions && (
                                         <div
                                             onClick={() => openDialog("smodel", null)}
                                             className="w-full h-full flex-1 flex flex-col justify-center items-center gap-2 p-4 rounded-lg shadow-md text-blue-500 bg-secondary cursor-pointer"
@@ -1113,7 +1145,7 @@ export function ControlPage(props: ControlPageProps) {
                                             <Button variant="outline" size="icon-sm" onClick={onExpand} title=""> { openHalls.size == 0 ? <FoldVertical /> : <UnfoldVertical /> }</Button>
 
                                             
-                                            {showAdminEdit &&showEditActions && (<Button className="text-blue-500" variant="outline" size="default" disabled={currentPavilion == null} onClick={() => openDialog("machine", null, currentPavilion)} title="添加展区"><PlusIcon />展区</Button>)}
+                                            {canEdit &&showEditActions && (<Button className="text-blue-500" variant="outline" size="default" disabled={currentPavilion == null} onClick={() => openDialog("machine", null, currentPavilion)} title="添加展区"><PlusIcon />展区</Button>)}
                                             
                                             
                                         </div>
@@ -1137,11 +1169,11 @@ export function ControlPage(props: ControlPageProps) {
                                                                         <span className="truncate">{m.name}</span>
                                                                     </button>
                                                                     {
-                                                                        showAdminEdit &&showEditActions && <TipButton variant="ghost" size="icon-sm" side="right" view={<PenSquare className='text-yellow-500'/>} label="编辑展项" onClick={() => loadAndEdit("machine", m.id, () => getMachineList({ page: 1, limit: 1000 }), currentPavilion)} />
+                                                                        canEdit &&showEditActions && <TipButton variant="ghost" size="icon-sm" side="right" view={<PenSquare className='text-yellow-500'/>} label="编辑展项" onClick={() => loadAndEdit("machine", m.id, () => getMachineList({ page: 1, limit: 1000 }), currentPavilion)} />
                                                                     }
                                                                 </div>
                                                                 {
-                                                                    showAdminEdit &&showEditActions && <Button className="text-blue-500" variant="outline" size="sm" title="添加展项" onClick={() => openDialog("exhibit", null, m.id)}><PlusIcon />展项</Button>
+                                                                    canEdit &&showEditActions && <Button className="text-blue-500" variant="outline" size="sm" title="添加展项" onClick={() => openDialog("exhibit", null, m.id)}><PlusIcon />展项</Button>
                                                                 }
                                                             </div>
                                                             {expanded && (
