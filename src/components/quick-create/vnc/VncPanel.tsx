@@ -8,7 +8,6 @@ import {
     MdKeyboard,
     MdLock,
 } from "react-icons/md";
-import { get_Global_Device } from "@/api/quick.js";
 import { useVncSession, type VncStatus } from "./useVncSession";
 
 /** 支持远程画面的设备类型：3=电脑主机、4=一体机（与设备探活可启用类型一致） */
@@ -42,7 +41,7 @@ interface VncDevice {
     name: string;
     ip: string;
     typeName: string;
-    /** undefined = 接口未返回在线状态（整馆设备接口没有该字段） */
+    /** undefined = 接口未返回在线状态 */
     online?: boolean;
 }
 
@@ -79,51 +78,19 @@ function toVncDevice(device: any): VncDevice | null {
 }
 
 export function VncPanel({ devices, exhibitName }: VncPanelProps) {
-    const [globalDevices, setGlobalDevices] = useState<any[]>([]);
-    const [loadingGlobal, setLoadingGlobal] = useState(false);
-
-    // 整馆设备（area=2）：只在打开本标签页时拉一次；接口会混入 id=0 的总控合成项，统一过滤掉
-    useEffect(() => {
-        let cancelled = false;
-        setLoadingGlobal(true);
-        get_Global_Device()
-            .then((res: any) => {
-                if (cancelled) return;
-                setGlobalDevices(res?.data?.code === 200 ? res.data.data ?? [] : []);
-            })
-            .catch(() => {
-                if (!cancelled) setGlobalDevices([]);
-            })
-            .finally(() => {
-                if (!cancelled) setLoadingGlobal(false);
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, []);
-
-    const exhibitDevices = useMemo(
+    // 仅展示当前展项的设备：整馆设备不参与远程画面（只读控制按展项区分）
+    const vncDevices = useMemo(
         () => (devices ?? []).map(toVncDevice).filter((d): d is VncDevice => d != null),
         [devices],
-    );
-    const globalVncDevices = useMemo(() => {
-        const occupied = new Set(exhibitDevices.map((d) => d.id));
-        return (globalDevices ?? [])
-            .map(toVncDevice)
-            .filter((d): d is VncDevice => d != null && !occupied.has(d.id));
-    }, [globalDevices, exhibitDevices]);
-    const allDevices = useMemo(
-        () => [...exhibitDevices, ...globalVncDevices],
-        [exhibitDevices, globalVncDevices],
     );
 
     const [selectedId, setSelectedId] = useState<number | null>(null);
     useEffect(() => {
         setSelectedId((prev) => {
-            if (prev != null && allDevices.some((d) => d.id === prev)) return prev;
-            return allDevices[0]?.id ?? null;
+            if (prev != null && vncDevices.some((d) => d.id === prev)) return prev;
+            return vncDevices[0]?.id ?? null;
         });
-    }, [allDevices]);
+    }, [vncDevices]);
 
     const {
         containerRef,
@@ -141,7 +108,7 @@ export function VncPanel({ devices, exhibitName }: VncPanelProps) {
     const [fullscreen, setFullscreen] = useState(false);
     const panelRef = useRef<HTMLDivElement | null>(null);
 
-    const selectedDevice = allDevices.find((d) => d.id === selectedId) ?? null;
+    const selectedDevice = vncDevices.find((d) => d.id === selectedId) ?? null;
     const connected = status === "connected";
     const busy = status === "connecting";
     const reconnecting = status === "reconnecting";
@@ -197,22 +164,15 @@ export function VncPanel({ devices, exhibitName }: VncPanelProps) {
                         <MdDesktopWindows size={20} />
                     </div>
                     <span className="text-sm text-secondary-foreground">远程设备</span>
-                    <span className="ml-auto text-xs text-muted-foreground">{allDevices.length}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{vncDevices.length}</span>
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-2 scrollbar-line scroll-smooth">
                     <DeviceGroup
                         title={exhibitName ? `当前展项 · ${exhibitName}` : "当前展项"}
-                        devices={exhibitDevices}
+                        devices={vncDevices}
                         selectedId={selectedId}
                         onSelect={handleSelect}
                         empty="当前展项没有支持远程画面的设备"
-                    />
-                    <DeviceGroup
-                        title="整馆设备"
-                        devices={globalVncDevices}
-                        selectedId={selectedId}
-                        onSelect={handleSelect}
-                        empty={loadingGlobal ? "正在加载…" : "没有支持远程画面的设备"}
                     />
                 </div>
                 <div className="shrink-0 border-t border-[#888888]/20 px-3 py-2 text-[11px] leading-4 text-muted-foreground">

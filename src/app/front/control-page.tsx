@@ -80,24 +80,19 @@ import { TipButton } from "@/components/tip-button";
 const fileTypeData = [
     {
         type: "EXE",
-        icon: './src/assets/exe_icon.png',
-        icon_click: './src/assets/exe_click_icon.png',
+        icon: '/icons/exe_icon.png',
     },{
         type: "VIDEO",
-        icon: './src/assets/mp4_icon.png',
-        icon_click: './src/assets/mp4_click_icon.png',
+        icon: '/icons/mp4_icon.png',
     },{
         type: "PIC",
-        icon: './src/assets/jpg_icon.png',
-        icon_click: './src/assets/jpg_click_icon.png',
+        icon: '/icons/jpg_icon.png',
     },{
         type: "PPT",
-        icon: './src/assets/ppt_icon.png',
-        icon_click: './src/assets/ppt_click_icon.png',
+        icon: '/icons/ppt_icon.png',
     },{
         type: "HTML",
-        icon: './src/assets/html_icon.png',
-        icon_click: './src/assets/html_click_icon.png',
+        icon: '/icons/html_icon.png',
     }
 ]
 
@@ -315,6 +310,8 @@ export function ControlPage(props: ControlPageProps) {
     const [codeRefreshKey, setCodeRefreshKey] = useState(0);
     // 当前选择设备
     const [currentDevice,setCurrentDevice] = useState(new Set(['0']));
+    // 主内容设备（major=true）：创建展项时必定生成，缺失说明主内容设备已被删除
+    const majorDevice = deviceList.find((item: any) => item.major == true);
 
     // 模态框数据
     const [modalData, setModalData] = useState<{
@@ -1278,14 +1275,17 @@ export function ControlPage(props: ControlPageProps) {
                                                             </div>
                                                             {
                                                                 !currentExhibit.has('0') &&
-                                                                ( 
-                                                                    deviceList.length > 0 && deviceList.filter(item=>item.major==true)[0].isOnline ? 
-                                                                    <Button variant="secondary" className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300 ">
-                                                                        <CircleCheck />内容设备在线，可进行展项控制
-                                                                    </Button>
-                                                                    :
-                                                                    <Button variant="destructive" className="truncate min-w-0"><CircleX />内容设备离线，请启动展项主机</Button> 
-                                                                )
+                                                                (majorDevice ? (
+                                                                    majorDevice.isOnline ? (
+                                                                        <Button variant="secondary" className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300 ">
+                                                                            <CircleCheck />内容设备在线，可进行展项控制
+                                                                        </Button>
+                                                                    ) : (
+                                                                        <Button variant="destructive" className="truncate min-w-0"><CircleX />内容设备离线，请启动展项主机</Button>
+                                                                    )
+                                                                ) : (
+                                                                    <Button variant="outline" className="truncate min-w-0"><CircleX />无内容设备状态</Button>
+                                                                ))
                                                             }
                                                             
                                                         </div>

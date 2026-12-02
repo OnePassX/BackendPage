@@ -32,9 +32,12 @@ const FrontPadPage = () => {
 
     // 展厅切换：PAD 端保持用 URL 参数切换；非法或未传时由 ControlPage 回落到默认展厅
     const rawPavilionId = searchParams.get("id");
+    console.log(rawPavilionId)
     const parsedPavilionId = rawPavilionId ? Number(rawPavilionId) : NaN;
     const initialPavilionId =
         Number.isFinite(parsedPavilionId) && parsedPavilionId > 0 ? parsedPavilionId : null;
+
+    console.log(user)
 
     // 未登录（直接访问 /index 或登录态丢失）统一回登录页
     if (!user) {

@@ -307,3 +307,34 @@ return <ControlPage mode="pad" initialPavilionId={initialPavilionId} ... />;
 - `npm run lint`：0 errors / 192 warnings（quick-create 旧实现的既有告警随文件删除而消失，control-page 保留原文件既有告警）；
 - Vite dev 冒烟（3202）：`/`、`/src/app/quick-create.tsx`、`/src/app/front/control-page.tsx`、`/src/app/front/index.tsx` 均 200；
 - 待人工回归：后台登录 → `/server/quickcreate`（切换展厅、显示/隐藏编辑、添加/编辑展厅与展区展项）；PAD 登录 → `/index`（无编辑入口、主题/欢迎词/讲解词、VNC、去后台编辑入口）。
+
+### 阶段 3 第 1-4 项（2026-12-02）✅ 已完成
+
+用户指定先做 4 项（其余阶段 3 项留后续）：
+
+| # | 问题 | 处理 |
+| --- | --- | --- |
+| 1 | 主内容设备被删除后 `deviceList.filter(item=>item.major==true)[0].isOnline` 崩溃 | `control-page.tsx` 增加派生 `const majorDevice = deviceList.find((item: any) => item.major == true);`，横幅改为三分支：`majorDevice.isOnline` 为真 → 在线；为假 → 离线；`majorDevice` 不存在 → 中性「无内容设备状态」按钮 |
+| 2 | VNC 组件混入「整馆设备」列表 | `VncPanel.tsx` 删除 `get_Global_Device` 导入、整馆设备 state/effect、与展项设备的合并去重逻辑及第二个 `DeviceGroup`；设备列表只保留当前展项设备（`vncDevices`） |
+| 3 | 内容类型图标路径 `./src/assets/*` 生产 404 | 图标复制到 `public/icons/`（exe/mp4/jpg/ppt/html/other 共 6 个 png）；`fileTypeData` 改为 `/icons/*.png`；删除全仓无使用且对应文件不存在的 `icon_click` 字段 |
+| 4 | `quick.js` 12 处手写 `Content-Type: application/form-data`（非法值，且浏览器无法自动补 multipart boundary） | 全部删除，FormData 请求交给 axios/浏览器自动设置；顺带删除 `uploadimg` 的手写 `multipart/form-data`（同类缺 boundary 问题，该函数当前未使用） |
+
+**文件变化**
+
+- `src/app/front/control-page.tsx`：`majorDevice` 派生值 + 横幅分支；`fileTypeData` 路径与字段调整。
+- `src/components/quick-create/vnc/VncPanel.tsx`：移除整馆设备相关代码，`allDevices` → `vncDevices`。
+- `src/api/quick.js`：删除 13 处手写 Content-Type（12 处 `application/form-data` + 1 处 `multipart/form-data`），文件由 309 行降至 265 行。
+- `public/icons/`：新增 6 个图标文件。
+
+**验证**
+
+- `tsc -p tsconfig.app.json --noEmit`：仍为 6 个既有 TS6133，无新增；
+- `npm run lint`：0 errors / 192 warnings（与阶段 2 后一致）；
+- Vite dev 冒烟（3211）：`/` 200、`/icons/exe_icon.png` 200（image/png，3397 bytes）、`/src/components/quick-create/vnc/VncPanel.tsx` 200、`/src/app/front/control-page.tsx` 200、`/src/api/quick.js` 200，无编译错误。
+
+**待人工回归**
+
+- 删除某展项的主内容设备后，内容控制横幅应显示「无内容设备状态」而不是整页崩溃；
+- 远程画面左侧只剩当前展项设备；无支持设备时显示空态；
+- 内容列表的文件类型图标在 dev 与 build 后均能显示；
+- 展厅控制/欢迎词/讲解词/控制下发（FormData 请求）功能正常。
